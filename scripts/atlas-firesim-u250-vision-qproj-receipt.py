@@ -134,6 +134,9 @@ def main() -> None:
     compiled_load = (1024 * (dma["activation_1k_loads"] + dma["weight_1k_loads"])
                      + 2048 * dma["exponent_2k_loads"])
     compiled_store = 2048 * dma["output_2k_stores"]
+    # generated_atlas_dma counts payload transfers only; the program also
+    # stores one status page [status_word, dram_address_bounds_exclusive[1]).
+    status_page = packet["dram_address_bounds_exclusive"][1] - packet["status_word"]["address"]
     observed_load = 32 * events["atlas_dma_a_get32"]
     observed_store = 32 * events["atlas_dma_a_put32"]
     macs = packet["source_valid_macs"]
@@ -169,9 +172,11 @@ def main() -> None:
         "compiled_dma": {"load_bytes": compiled_load, "store_bytes": compiled_store,
                          "commands": dma["transfer_commands"], "transfer_bytes": dma["transfer_bytes"]},
         "observed_dma_request_bytes": {"load": observed_load, "store": observed_store},
+        "status_page_store_bytes": status_page,
         "observed_dma_bytes_match_compiled": (observed_load == compiled_load
-                                               and observed_store == compiled_store),
-        "observed_dma_commands_match_compiled": events["atlas_dma_command"] == dma["transfer_commands"],
+                                               and observed_store == compiled_store + status_page),
+        "observed_dma_commands_match_compiled": events["atlas_dma_command"] == dma["transfer_commands"] + 1,
+        "dma_match_basis": "loads == compiled loads; stores == compiled output stores + one status-page store; commands == compiled + 1",
         "fased_whole_host_transactions": memory,
         "fased_transaction_scope": "whole simulation incl. FESVR ELF load, host IMEM load and validation; not ROI-exact",
         "memory_path_proof": {"model": "FASED_DDR3", "fased_bridge_present": True,
@@ -215,7 +220,8 @@ def main() -> None:
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(receipt, indent=2) + "\n")
     print(json.dumps({"receipt": str(args.out), "variant": variant_name, **receipt["measured"],
-                      "dma": events, "dma_match": receipt["observed_dma_bytes_match_compiled"]}))
+                      "dma": events, "dma_match": receipt["observed_dma_bytes_match_compiled"],
+                      "cmd_match": receipt["observed_dma_commands_match_compiled"]}))
 
 
 if __name__ == "__main__":
