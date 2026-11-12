@@ -117,15 +117,14 @@ FPGA, for these reasons:
    still fails functionally in `npu_model`, and it lies inside this slice.
    The pre-softmax sub-slice 209–276 can be built with `--calls 209:276`
    once golden tensors for it exist.
-3. **Coherence.** The generated staging uses cached host `memcpy`, so it
-   relies on host/Atlas-DMA coherence. `scripts/atlas-firesim-coherence-probe.py`
-   tests this with the unchanged K64 program:
-   - cached input staging over PT_LOAD garbage;
-   - pre-read output sentinel lines and dirty output lines.
+3. **Coherence is resolved.** Physical job 4084 ran the unchanged K64
+   program with cached host staging of inputs over PT_LOAD garbage, and
+   with pre-read and dirty output lines. Every word was exact. Receipt:
+   `u250-physical-probes/coherence-receipt.json`. The runner therefore uses
+   `atlas_host_memory.coherent = 1`.
 
-   This chip uses `WithBroadcastManager`, which should make Atlas DMA
-   coherent. If the probe fails, the runner needs `coherent = 0` with a
-   cache-maintenance hook, and none exists for this core yet.
+   Staging through the host cache has a cost: Atlas DBG1 rose from 16,036
+   to 20,544 when operands were resident in the host cache.
 
 ## Whole-application admission
 
