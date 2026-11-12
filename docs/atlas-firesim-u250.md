@@ -90,6 +90,10 @@ another DBG1 value, and `F` means a host check failed. A successful result
 continues with little-endian 32-bit DBG1 and INSTRET, so both counters are
 available even if the later HTIF stdout stalls. The raw and
 boundary-corrected AutoCounter bins must still be checked independently.
+`scripts/atlas-firesim-sparse-proof.py` validates those bins against exact
+DBG1, clean/profiled output and INSTRET parity, FASED transactions, and the
+Merlin blob hashes. Its receipt reports host staging writes separately and
+marks the 1 MiB VMEM fill and DDR3-streamed layer latency unqualified.
 
 ## Required gates before Vivado launch
 
