@@ -85,14 +85,23 @@ def main() -> None:
 #define IMEM_BASE ((uintptr_t)0x00020000u)
 static inline uint32_t rd(uintptr_t addr) { return *(volatile uint32_t *)addr; }
 static inline void wr(uintptr_t addr, uint32_t value) { *(volatile uint32_t *)addr = value; }
+static void uart_tx(char byte) {
+  const uintptr_t uart = 0x10020000u;
+  for (unsigned i = 0; i < 100000; ++i) {
+    if (!(rd(uart) & 0x80000000u)) break;
+  }
+  wr(uart, (uint32_t)(unsigned char)byte);
+}
 static void uart_marker(char marker) {
   const uintptr_t uart = 0x10020000u;
   wr(uart + 0x18u, 4340u); // 500 MHz peripheral clock / 115200 baud.
   wr(uart + 0x08u, 1u);
-  for (unsigned i = 0; i < 100000; ++i) {
-    if (!(rd(uart) & 0x80000000u)) break;
-  }
-  wr(uart, (uint32_t)(unsigned char)marker);
+  uart_tx(marker);
+}
+static void uart_result(char marker, uint32_t cycles, uint32_t instret) {
+  uart_marker(marker);
+  for (unsigned i = 0; i < 4; ++i) uart_tx((char)(cycles >> (8*i)));
+  for (unsigned i = 0; i < 4; ++i) uart_tx((char)(instret >> (8*i)));
 }
 static int fail(const char *where, unsigned index, unsigned actual, unsigned expected) {
   uart_marker('F');
@@ -127,8 +136,8 @@ int main(void) {{
   }}
   // K: output valid and DBG1 matches model; J: output valid, DBG1 is +1.
   // X: output valid, another DBG1 value. F is emitted by fail().
-  uart_marker(cycles == {args.reference_dbg1}u ? 'K' :
-              cycles == {args.reference_dbg1 + 1}u ? 'J' : 'X');
+  uart_result(cycles == {args.reference_dbg1}u ? 'K' :
+              cycles == {args.reference_dbg1 + 1}u ? 'J' : 'X', cycles, instret);
   printf("ATLAS_SPARSE_OK DBG1=%u INSTRET=%u POLLS=%u\\n", cycles, instret, polls);
   return 0;
 }}

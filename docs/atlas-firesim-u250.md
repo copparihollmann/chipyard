@@ -84,9 +84,11 @@ only the declared VMEM regions and verifies every declared output word. The
 current sparse fixture has 11,424 IMEM bytes, 94,208 activation bytes, 94,208
 weight bytes, and 16,384 output bytes. It does not claim the full-VMEM hash
 from the npu-model run, which used an explicit 0xCD fill across all 1 MiB.
-Its UART0 result marker is written after every output word passes: `K` means
-DBG1 matches the supplied independent model delta, `J` means model+1, `X`
-means another DBG1 value, and `F` means a host check failed. The raw and
+Its UART0 result is written after every output word passes: `K` means DBG1
+matches the supplied independent model delta, `J` means model+1, `X` means
+another DBG1 value, and `F` means a host check failed. A successful result
+continues with little-endian 32-bit DBG1 and INSTRET, so both counters are
+available even if the later HTIF stdout stalls. The raw and
 boundary-corrected AutoCounter bins must still be checked independently.
 
 ## Required gates before Vivado launch
