@@ -18,6 +18,7 @@ from pathlib import Path
 
 
 SCHEMA = "atlas.vision_qproj_profiled_firesim_handoff.v1"
+PROBE_SCHEMA = "atlas.dma_concurrency_probe.v1"
 QUALIFIED_STATUSES = ("QUALIFIED", "TWO_SEED_EXACT_NPU_MODEL")
 SYSTEM_BOUNDARY = "inputs_and_weights_ready_in_dram_to_outputs_ready_in_dram"
 # Rocket-ISA host core and Atlas share the single 500 MHz FireSim target clock
@@ -38,6 +39,11 @@ def select_variant(packet: dict, variant: str) -> dict:
     if variant not in variants:
         raise ValueError(f"packet has no variant {variant!r}; choose from {sorted(variants)}")
     row = variants[variant]
+    if "model_two_seed" in row:            # DMA concurrency probe packet layout
+        seeds = row["model_two_seed"]
+        if len(seeds) < 2 or not all(x.get("exact") for x in seeds) or len({x["cycles"] for x in seeds}) != 1:
+            raise ValueError("probe variant lacks two exact model seeds")
+        return row
     if any(len(seed.get("sha256", "")) != 64 for seed in row["model_two_seed_receipts"].values()) \
             or len(row["model_two_seed_receipts"]) < 2:
         raise ValueError("variant lacks two exact model seed receipts")
@@ -91,7 +97,12 @@ def main() -> None:
         if path.exists():
             p.error(f"output already exists: {path}")
     packet = json.loads(args.manifest.read_text())
-    if (packet.get("schema") != SCHEMA or packet.get("shape_mnk") != [1024, 768, 768]
+    probe = packet.get("schema") == PROBE_SCHEMA
+    if probe:
+        variant_row = packet.get("variants", {}).get(args.variant, {})
+        packet.setdefault("profile_markers", [
+            {"csr_address": 0xC00, "word_index": i} for i in variant_row.get("profile_marker_words", [])[::2][:2]])
+    if not probe and (packet.get("schema") != SCHEMA or packet.get("shape_mnk") != [1024, 768, 768]
             or not packet.get("compiler_pipeline", "").startswith(
                 "registered --atlas-compile=profile-kernel-cycles=true")
             or packet.get("profile_markers", [{}])[0].get("csr_address") != 0xC00
@@ -107,7 +118,7 @@ def main() -> None:
     prog = verified_blob(folder, variant["program"], variant["program_bytes"],
                          variant["program_sha256"])
     windows = packet["dram_windows"]
-    if len(windows) != 4 or any(w["role"] != "input" for w in windows):
+    if (len(windows) != 4 and not probe) or not windows or any(w["role"] != "input" for w in windows):
         raise ValueError("expected four vision DRAM input windows")
     expected = packet["expected_output"]
     exp_path = verified_blob(folder, expected["name"], expected["bytes"],
@@ -155,9 +166,9 @@ def main() -> None:
         raise ValueError("overlapping or non-monotonic DDR3 windows")
     if addresses[0][0] < 0x90000000 or addresses[-1][1] > 0xC0000000:
         raise ValueError("DDR3 windows outside isolated host payload range")
-    if packet["status_word"].get("expected_u32") != 0 or expected["bytes"] != 1572864:
+    if packet["status_word"].get("expected_u32") != 0 or (expected["bytes"] != 1572864 and not probe):
         raise ValueError("vision output/status contract changed")
-    if not re.fullmatch(r"[0-9a-f]{64}", packet["source_quantization_id"]):
+    if not probe and not re.fullmatch(r"[0-9a-f]{64}", packet["source_quantization_id"]):
         raise ValueError("source quantization ID malformed")
     c = r'''#include <stdint.h>
 #define CTRL ((uintptr_t)0x00040000u)
@@ -222,10 +233,11 @@ static int fail(uint32_t code,uint32_t index) { begin('F');h32(code);h32(index);
         "variant": args.variant,
         "program_sha256": variant["program_sha256"],
         "program_bytes": variant["program_bytes"],
-        "generated_atlas_dma": variant["generated_atlas_dma"],
-        "model_cycles": next(iter(variant["model_two_seed_receipts"].values()))["cycles"],
-        "source_valid_macs": packet["source_valid_macs"],
-        "source_quantization_id": packet["source_quantization_id"],
+        "generated_atlas_dma": variant.get("generated_atlas_dma", variant.get("generated_dma")),
+        "model_cycles": (variant["model_two_seed"][0]["cycles"] if probe else
+                         next(iter(variant["model_two_seed_receipts"].values()))["cycles"]),
+        "source_valid_macs": packet.get("source_valid_macs"),
+        "source_quantization_id": packet.get("source_quantization_id"),
         "source_sha256": sha(args.out_c),
         "assembly_sha256": sha(args.out_s),
         "link_sections": link_sections,

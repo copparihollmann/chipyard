@@ -130,18 +130,26 @@ def main() -> None:
         raise ValueError(f"Atlas DMA A/D handshake mismatch or error events: {events}")
     memory = fased(args.capture / "memory_stats0.csv")
 
-    dma = variant["generated_atlas_dma"]
-    compiled_load = (1024 * (dma["activation_1k_loads"] + dma["weight_1k_loads"])
-                     + 2048 * dma["exponent_2k_loads"])
-    compiled_store = 2048 * dma["output_2k_stores"]
-    # generated_atlas_dma counts payload transfers only; the program also
-    # stores one status page [status_word, dram_address_bounds_exclusive[1]).
-    status_page = packet["dram_address_bounds_exclusive"][1] - packet["status_word"]["address"]
+    probe = packet.get("schema") == "atlas.dma_concurrency_probe.v1"
+    if probe:
+        # generated_dma already includes the status-page store.
+        gd = variant["generated_dma"]
+        dma = {"transfer_commands": gd["commands"] - 1, "transfer_bytes": gd["bytes"]}
+        compiled_load, compiled_store, status_page = 2048 * gd["load_2k"], 2048 * (gd["store_2k"] - 1), 2048
+    else:
+        dma = variant["generated_atlas_dma"]
+        compiled_load = (1024 * (dma["activation_1k_loads"] + dma["weight_1k_loads"])
+                         + 2048 * dma["exponent_2k_loads"])
+        compiled_store = 2048 * dma["output_2k_stores"]
+        # generated_atlas_dma counts payload transfers only; the program also
+        # stores one status page [status_word, dram_address_bounds_exclusive[1]).
+        status_page = packet["dram_address_bounds_exclusive"][1] - packet["status_word"]["address"]
     observed_load = 32 * events["atlas_dma_a_get32"]
     observed_store = 32 * events["atlas_dma_a_put32"]
-    macs = packet["source_valid_macs"]
+    macs = packet.get("source_valid_macs") or 0
     window = end - start
-    model_cycles = next(iter(variant["model_two_seed_receipts"].values()))["cycles"]
+    model_cycles = (variant["model_two_seed"][0]["cycles"] if probe else
+                    next(iter(variant["model_two_seed_receipts"].values()))["cycles"])
     uart_sha = sha(args.capture / "uartlog")
     receipt = {
         "schema": "atlas.firesim.u250_vision_qproj_dma25_physical.v1",
@@ -150,8 +158,8 @@ def main() -> None:
         "configuration_id": "ee290-pinned-u250-15mhz-25event-dma-observer",
         "queue_job_id": args.queue_job_id,
         "workload_scope": "single_linear_kernel",
-        "site": packet["site"],
-        "shape_mnk": packet["shape_mnk"],
+        "site": packet.get("site", packet.get("purpose")),
+        "shape_mnk": packet.get("shape_mnk"),
         "variant": variant_name,
         "packet_manifest_sha256": sha(args.packet_manifest),
         "program_sha256": variant["program_sha256"],
@@ -209,6 +217,7 @@ def main() -> None:
             "useful_dual_mxu_mac_utilization_warm_window": macs / (2 * MXU_PRODUCTS_PER_CYCLE * window),
             "rtl_mxu1_compute_busy_fraction_roi": occupancy["mxu1_compute_busy_cycles"] / dbg1,
             "observed_dma_bytes_per_roi_cycle": (observed_load + observed_store) / dbg1,
+            "observed_dma_bytes_per_window_cycle": (observed_load + observed_store) / window,
             "npu_model_cycles": model_cycles,
             "physical_over_model_cycles": dbg1 / model_cycles,
         },
