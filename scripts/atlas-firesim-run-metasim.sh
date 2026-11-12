@@ -5,7 +5,11 @@ task_dir=${1:?as3 task directory required}
 run_name=${2:?run name required}
 mode=${3:?candidate or clean required}
 elf=${4:?host RISC-V ELF required}
-case "$mode" in candidate|clean) ;; *) echo "Unexpected metasim mode: $mode" >&2; exit 2;; esac
+case "$mode" in
+  candidate) sim_cpus=32-47 ;;
+  clean) sim_cpus=52-63 ;;
+  *) echo "Unexpected metasim mode: $mode" >&2; exit 2;;
+esac
 test -f "$elf"
 test -f "$task_dir/.tmp/ddr3-16g-4r-500mhz.plusargs"
 run="$task_dir/.tmp/$run_name-$mode"
@@ -22,11 +26,11 @@ if [[ "$mode" == candidate ]]; then
   args+=(+autocounter-readrate=1000 "+autocounter-filename-base=$run/atlas-auto-")
 fi
 args+=(+permissive-off "$elf")
-printf '%q ' "$sim" "${args[@]}" > command.txt
+printf '%q ' taskset -c "$sim_cpus" "$sim" "${args[@]}" > command.txt
 printf '\n' >> command.txt
 date -Is > started.txt
 set +e
-timeout 14400 "$sim" "${args[@]}" > sim.log 2>&1
+timeout 14400 taskset -c "$sim_cpus" "$sim" "${args[@]}" > sim.log 2>&1
 rc=$?
 set -e
 printf '%s\n' "$rc" > sim.exit
