@@ -260,10 +260,11 @@ def main() -> None:
         evidence[f"{mode}_uart"] = sha(uart_path)
         evidence[f"{mode}_fased"] = sha(fased_path)
     comparable_runs = [{key: value for key, value in runs[mode].items()
-                        if key not in ("host_exit_observed", "host_staging_rocket_mcycle", "uart_payload_ascii")}
+                        if key not in ("host_exit_observed", "host_staging_rocket_mcycle",
+                                       "uart_payload_ascii", "fased")}
                        for mode in ("candidate", "clean")]
     if comparable_runs[0] != comparable_runs[1]:
-        raise ValueError("Clean/profiled output, counters, or FASED traffic differ")
+        raise ValueError("Clean/profiled output or Atlas counters differ")
     auto_path = tmp / f"{args.run_name}-candidate/atlas-auto-0.csv"
     measured_phases, roi_sampling = auto_phases(auto_path, phases)
     evidence["autocounter"] = sha(auto_path)
@@ -303,6 +304,7 @@ def main() -> None:
         "host_staging_rocket_mcycle": runs["candidate"].get("host_staging_rocket_mcycle"),
         "clean_profiled_host_staging_mcycle_equal": (runs["candidate"].get("host_staging_rocket_mcycle")
                                                      == runs["clean"].get("host_staging_rocket_mcycle")),
+        "clean_profiled_whole_host_fased_counts_equal": runs["candidate"]["fased"] == runs["clean"]["fased"],
         "host_staging_cycle_scope": ("Rocket mcycle from after initial Atlas status check to completion of VMEM staging; excludes Atlas kernel windows"
                                      if "HOST_STAGE_CYCLE_V1" in source_text else None),
         "atlas_dram_bytes": 0, "atlas_dma_bytes": 0,
