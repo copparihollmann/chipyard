@@ -1,0 +1,215 @@
+{
+  "schema": "atlas.firesim.mlp_two_phase_proof.v1",
+  "qualification_status": "output_and_roi_qualified",
+  "workload_scope": "diagnostic",
+  "configuration_id": "ee290-pinned-firesim-metasim-mlp-prefix2-interleaved-sparse-only",
+  "memory_scenario": "firesim_ddr3",
+  "memory_path_id": "chiptop0_serialtl_chiptop1_axi_fased_ddr3_sg093_500mhz_6b8b98ee152a",
+  "window_id": "atlas.dbg1_c00_delta32.v1_per_phase",
+  "quantization_id": "d7d39a3e531496b9fcc3c94bf52dad952854ec839e6a152756e1e2335b597ce6",
+  "source_abi_sha256": "152378a4d87652cbc3eb1d78a215f206f801e929430af19dc857a3145eff4e29",
+  "source_model_receipt_sha256": "a90900d89a4250278e69f4c7c5ab7b0548b5a5c1c0bf6c772ebb5b4130ab4a31",
+  "host_elf_sha256": "f9594403ad1f9a4e49a3d4ce83aea9580de66a987d1ae78f7dc50a439b5fdb5e",
+  "input_hash_scope": "declared phase0 sparse writes only; omitted VMEM bytes unclaimed and checked for model output invariance",
+  "initial_state_mode": "sparse-only",
+  "model_prelaunch_full_vmem_sha256": null,
+  "background_invariance_receipt_sha256": "a4d1a73a1ce1e95731bb27c11925c935868a5132c1557efdf70e3a936f184309",
+  "background_qualification": {
+    "patterns": [
+      "0x5a",
+      "prng_812"
+    ],
+    "model_seeds": [
+      317,
+      719
+    ],
+    "scope": "two_phase_sparse_upload_only",
+    "limitation": "Empirical invariance only; no dynamic VMEM read trace or arbitrary-background proof"
+  },
+  "full_prelaunch_vmem_hash_verified_on_host": false,
+  "phases": [
+    {
+      "phase": "prepack_m0_activation",
+      "raw_roi_cycles": 5577,
+      "raw_bins": [
+        2564,
+        0,
+        0,
+        0,
+        3013,
+        0,
+        0,
+        0
+      ],
+      "target_cycles": 5576,
+      "occupancy_bins": [
+        2563,
+        0,
+        0,
+        0,
+        3013,
+        0,
+        0,
+        0
+      ],
+      "engine_events": {
+        "mxu0_data_busy": 782,
+        "mxu1_data_busy": 0,
+        "mxu0_cmd_issue": 46,
+        "mxu1_cmd_issue": 0,
+        "vpu_cmd_issue": 46
+      },
+      "program_sha256": "6eb5edf1409c3217bc1d7e67111f3bf4adbf8270d8878ece09b3c906c80e85a4",
+      "output_sha256": "b0411fd28816bac81dd078e27ac59faddc229f0a1b856a026a397c9affd294b1",
+      "output_validated_words": 5888,
+      "instret": 511
+    },
+    {
+      "phase": "producer_m0_k00",
+      "raw_roi_cycles": 3695,
+      "raw_bins": [
+        83,
+        2965,
+        0,
+        0,
+        461,
+        186,
+        0,
+        0
+      ],
+      "target_cycles": 3694,
+      "occupancy_bins": [
+        82,
+        2965,
+        0,
+        0,
+        461,
+        186,
+        0,
+        0
+      ],
+      "engine_events": {
+        "mxu0_data_busy": 1505,
+        "mxu1_data_busy": 0,
+        "mxu0_cmd_issue": 94,
+        "mxu1_cmd_issue": 0,
+        "vpu_cmd_issue": 10
+      },
+      "program_sha256": "372d2c020c6e523c41f306639f3c03e066fa840723a1b58a9e1f947e44b2e3ba",
+      "output_sha256": "d4ffffb12746530cda17d9fd8b404634f6e57d0347cb38afc7fd22a42b075095",
+      "output_validated_words": 512,
+      "instret": 417
+    }
+  ],
+  "roi_sampling": {
+    "first_plateau_target_cycle_sample": 1867000,
+    "final_target_cycle_sample": 4241000,
+    "marker_transition_target_cycle_samples": [
+      1698000,
+      1704000,
+      1868000,
+      1872000
+    ],
+    "host_preface_to_phase0_start_cycles_sampled": 1698000,
+    "interphase_gap_cycles_sampled": 164000,
+    "host_time_precision_target_cycles": 1000,
+    "first_cumulative_marker_count": 2,
+    "final_cumulative_marker_count": 4,
+    "first_cumulative_raw_roi_cycles": 5577,
+    "final_cumulative_raw_roi_cycles": 9272,
+    "sample_period_target_cycles": 1000
+  },
+  "runs": {
+    "candidate": {
+      "uart_payload_ascii": "K000015c8000001ff00000e6e000001a100000000001784ed\n",
+      "output_validated": true,
+      "phase0_dbg1": 5576,
+      "phase0_instret": 511,
+      "phase1_dbg1": 3694,
+      "phase1_instret": 417,
+      "host_staging_rocket_mcycle": 1541357,
+      "fased": {
+        "totalReads": 4891,
+        "totalReadBeats": 38953,
+        "totalWrites": 16,
+        "totalWriteBeats": 128
+      },
+      "host_exit_observed": false
+    },
+    "clean": {
+      "uart_payload_ascii": "K000015c8000001ff00000e6e000001a100000000001784ed\n",
+      "output_validated": true,
+      "phase0_dbg1": 5576,
+      "phase0_instret": 511,
+      "phase1_dbg1": 3694,
+      "phase1_instret": 417,
+      "host_staging_rocket_mcycle": 1541357,
+      "fased": {
+        "totalReads": 4891,
+        "totalReadBeats": 38953,
+        "totalWrites": 16,
+        "totalWriteBeats": 128
+      },
+      "host_exit_observed": false
+    }
+  },
+  "host_staging_declared_mmio_write_bytes": 258696,
+  "host_staging_rocket_mcycle": 1541357,
+  "clean_profiled_host_staging_mcycle_equal": true,
+  "clean_profiled_whole_host_fased_counts_equal": true,
+  "host_staging_cycle_scope": "Rocket mcycle from after initial Atlas status check to completion of VMEM staging; excludes Atlas kernel windows",
+  "atlas_dram_bytes": 0,
+  "atlas_dma_bytes": 0,
+  "host_staging_latency_qualified": false,
+  "mlp_runtime_fased_traffic": {
+    "target_reads_observed": true,
+    "target_writes_observed": true,
+    "target_read_beats": 38953,
+    "target_write_beats": 128,
+    "scope": "whole host program, including ELF fetch and sparse Atlas staging; no per-operation attribution"
+  },
+  "simulated_target_clock_hz": 500000000,
+  "ddr3_timing_sha256": "6b8b98ee152a5e5c325a3bddc73a5ba06e484ca4ab7201442ca0f4f6164bc431",
+  "latency_histogram_available": false,
+  "latency_histogram_reason": "Pinned FASED BaseParams.latencyHistograms=false",
+  "memory_path_proof": {
+    "model": "FASED_DDR3",
+    "fased_bridge_present": true,
+    "traffic_reaches_bridge": true,
+    "evidence_sha256": "64aa6c30264b2808bf450e648bf8e9eacee3cb0d82040b57b80fe57a2bbdd9a9",
+    "read_write_topology_reference": "qualified K32 proof; distinct workload",
+    "mlp_host_runtime_reads": true,
+    "mlp_host_runtime_writes": true
+  },
+  "evidence_file_sha256": {
+    "compiler_manifest": "21a951e0e0d37156ceaec0ba418955ed3d5871dddb20228f0ab2a4a1dea29aaa",
+    "model_receipt": "a90900d89a4250278e69f4c7c5ab7b0548b5a5c1c0bf6c772ebb5b4130ab4a31",
+    "fased_header": "9224ed63f2a7ccb587c47f58dab46deeae1959cc7debaaf4e9f3c2b585ac690d",
+    "ddr3_plusargs": "6b8b98ee152a5e5c325a3bddc73a5ba06e484ca4ab7201442ca0f4f6164bc431",
+    "k32_ddr3_read_write_proof": "1b59359209f5959339ac4b208718aba622ae64c787df4bab5f671364b6673dd3",
+    "background_invariance_receipt": "a4d1a73a1ce1e95731bb27c11925c935868a5132c1557efdf70e3a936f184309",
+    "host_elf": "f9594403ad1f9a4e49a3d4ce83aea9580de66a987d1ae78f7dc50a439b5fdb5e",
+    "host_source": "a3b129c526108922515c86d7aa0bbccdf6f05db15ce98aba9d02b9fdadde78f6",
+    "candidate_log": "bafc483d35ae2cbc159ebdb44f48238840fc4aeace491dcb369996259e2944ce",
+    "candidate_command": "30d66b685f8730a581ddb678d99f2d63f5c29ea8c993725e9722b5cc4ca5f434",
+    "candidate_uart": "2365267434138022659021d1e7c1dfe6b82cb0e225883cd763ea93babe0ef8f7",
+    "candidate_fased": "6a89929b35635738bc38aec361bc084b6f9ec78142c113517b5176d2421b43d7",
+    "clean_log": "9cb9f87311517faae0c73682c81c3507d12186a7b34afda3d1bb90f89687cdc6",
+    "clean_command": "40b07e5c78456ef1ec35c7b4974b4e1663cf8fa1434545c62609e270916964d4",
+    "clean_uart": "2365267434138022659021d1e7c1dfe6b82cb0e225883cd763ea93babe0ef8f7",
+    "clean_fased": "6a89929b35635738bc38aec361bc084b6f9ec78142c113517b5176d2421b43d7",
+    "autocounter": "8e050bbfeaf35f8bf9701e0803cbcc3371b1556ac1c75c4640e505167cb44638"
+  },
+  "engine_event_semantics": {
+    "occupancy_bin_bits": [
+      "mxu0_compute_busy",
+      "mxu1_compute_busy",
+      "vpu_busy"
+    ],
+    "mxu_data_busy": "RTL pushBusy || popBusy, distinct from computeBusy",
+    "cmd_issue_raw_name": "RTL io.cmd.valid cycles; accepted issue not proven",
+    "model_mxu_busy": "any live model op, not directly comparable to RTL computeBusy"
+  },
+  "ddr3_streamed_layer_latency_qualified": false,
+  "full_smolvla_chunk_latency_qualified": false
+}

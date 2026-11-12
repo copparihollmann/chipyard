@@ -1,0 +1,132 @@
+{
+  "schema": "atlas.smolvla.measurement.v1",
+  "model_revision": "lerobot/smolvla_base@c83c3163b8ca9b7e67c509fffd9121e66cb96205",
+  "quantization_id": "d7d39a3e531496b9fcc3c94bf52dad952854ec839e6a152756e1e2335b597ce6",
+  "workload_scope": "diagnostic",
+  "stage_id": "expert.0.mlp.connected_prefix2",
+  "invocation": 0,
+  "phase_id": "prepack_m0_activation",
+  "backend": "firesim",
+  "memory_scenario": "firesim_ddr3",
+  "configuration_id": "ee290-pinned-firesim-metasim-mlp-prefix2-interleaved-sparse-only",
+  "memory_path_id": "chiptop0_serialtl_chiptop1_axi_fased_ddr3_sg093_500mhz_6b8b98ee152a",
+  "window_id": "atlas.dbg1_c00_delta32.v1",
+  "program_sha256": "6eb5edf1409c3217bc1d7e67111f3bf4adbf8270d8878ece09b3c906c80e85a4",
+  "input_sha256": "8ff2668a694da7ee1a291e149288da06512588394fe18bed23edb3e10c380d26",
+  "input_hash_scope": "canonical declared sparse write addresses/bytes/SHA256; omitted VMEM bytes unclaimed",
+  "output_sha256": "b0411fd28816bac81dd078e27ac59faddc229f0a1b856a026a397c9affd294b1",
+  "output_validated": true,
+  "target_cycles": 5576,
+  "instret": 511,
+  "vmem_high_water_bytes": 812032,
+  "imem_bytes": 2048,
+  "dram_bytes": 0,
+  "dma_bytes": 0,
+  "dram_dma_bytes_scope": "Atlas kernel direct traffic in DBG1 ROI",
+  "occupancy": {
+    "bins": [
+      2563,
+      0,
+      0,
+      0,
+      3013,
+      0,
+      0,
+      0
+    ],
+    "bin_bits": [
+      "mxu0_compute_busy",
+      "mxu1_compute_busy",
+      "vpu_busy"
+    ],
+    "model_all_operation_busy_comparable": false
+  },
+  "raw_autocounter": {
+    "roi_cycles": 5577,
+    "bins": [
+      2564,
+      0,
+      0,
+      0,
+      3013,
+      0,
+      0,
+      0
+    ],
+    "idle_tail_bin0_correction": 1
+  },
+  "engine_events": {
+    "mxu0_data_busy": 782,
+    "mxu1_data_busy": 0,
+    "mxu0_cmd_issue": 46,
+    "mxu1_cmd_issue": 0,
+    "vpu_cmd_issue": 46
+  },
+  "transfers": {
+    "initial_state": {
+      "bytes": 160768,
+      "seconds": 0.0
+    },
+    "activation_in": {
+      "bytes": 47104,
+      "seconds": 0.0
+    },
+    "weights_in": {
+      "bytes": 47104,
+      "seconds": 0.0
+    },
+    "imem_in": {
+      "bytes": 2048,
+      "seconds": 0.0
+    },
+    "unclassified_input": {
+      "bytes": 0,
+      "seconds": 0.0
+    }
+  },
+  "transfer_timing_qualified": false,
+  "host_staging": {
+    "phase_declared_mmio_write_bytes": 257024,
+    "two_phase_declared_mmio_write_bytes": 258696,
+    "initial_vmem_staging_rocket_mcycle_candidate": 1541357,
+    "initial_vmem_staging_rocket_mcycle_clean": 1541357,
+    "interphase_gap_cycles_sampled": null,
+    "sample_precision_target_cycles": 1000,
+    "initial_vmem_staging_excludes_imem_upload": true,
+    "interphase_gap_includes_output_readback": null,
+    "not_board_transfer_or_inference_time": true
+  },
+  "fased_transactions": {
+    "candidate": {
+      "totalReads": 4891,
+      "totalReadBeats": 38953,
+      "totalWrites": 16,
+      "totalWriteBeats": 128
+    },
+    "clean": {
+      "totalReads": 4891,
+      "totalReadBeats": 38953,
+      "totalWrites": 16,
+      "totalWriteBeats": 128
+    }
+  },
+  "memory_path_proof": {
+    "model": "FASED_DDR3",
+    "fased_bridge_present": true,
+    "traffic_reaches_bridge": true,
+    "evidence_sha256": "64aa6c30264b2808bf450e648bf8e9eacee3cb0d82040b57b80fe57a2bbdd9a9",
+    "read_write_topology_reference": "qualified K32 proof; distinct workload",
+    "mlp_host_runtime_reads": true,
+    "mlp_host_runtime_writes": true
+  },
+  "simulated_target_clock_hz": 500000000,
+  "fpga_host_clock_hz": null,
+  "ddr3_timing_sha256": "6b8b98ee152a5e5c325a3bddc73a5ba06e484ca4ab7201442ca0f4f6164bc431",
+  "background_invariance_receipt_sha256": "a4d1a73a1ce1e95731bb27c11925c935868a5132c1557efdf70e3a936f184309",
+  "background_invariance_scope": "Empirical invariance only; no dynamic VMEM read trace or arbitrary-background proof",
+  "source_abi_sha256": "152378a4d87652cbc3eb1d78a215f206f801e929430af19dc857a3145eff4e29",
+  "source_fixture_sha256": "d567373e2c787915b556a39f13d045c465af795579c7f76a56c047bada956a3f",
+  "source_proof_sha256": "2adaa07693bf97014eb9ee9d2cae1c8570f0f2e5cd199f04f0ddd0713e545cb7",
+  "ddr3_streamed_layer_latency_qualified": false,
+  "full_smolvla_chunk_latency_qualified": false
+}
