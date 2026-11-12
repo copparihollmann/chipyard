@@ -58,6 +58,15 @@ checks a scratch DDR3 word, programs Atlas IMEM/VMEM over MMIO, checks ECALL,
 DBG1, instruction count, and every output word. This is a metasim qualification
 image, separate from physical board use.
 
+For the pinned Merlin/TorchAO N128 quantized-chain workload, use
+`scripts/atlas-firesim-sparse-host.py --manifest <Merlin sparse-loader manifest>
+--output-c <task-tmp C file>`. It checks all blob hashes and the 64 KiB IMEM /
+1 MiB VMEM bounds, then emits host code that writes the compiler image and
+only the declared VMEM regions and verifies every declared output word. The
+current sparse fixture has 11,424 IMEM bytes, 94,208 activation bytes, 94,208
+weight bytes, and 16,384 output bytes. It does not claim the full-VMEM hash
+from the npu-model run, which used an explicit 0xCD fill across all 1 MiB.
+
 ## Required gates before Vivado launch
 
 1. Elaborate both configs and confirm the uninstrumented AtlasCore hashes
