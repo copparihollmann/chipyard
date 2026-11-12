@@ -103,7 +103,7 @@
   ],
   "roi_sampling": {
     "first_plateau_target_cycle_sample": 1867000,
-    "final_target_cycle_sample": 4241000,
+    "final_target_cycle_sample": 4396000,
     "marker_transition_target_cycle_samples": [
       1698000,
       1704000,
@@ -129,12 +129,12 @@
       "phase1_instret": 417,
       "host_staging_rocket_mcycle": 1541357,
       "fased": {
-        "totalReads": 4891,
-        "totalReadBeats": 38953,
+        "totalReads": 4892,
+        "totalReadBeats": 38954,
         "totalWrites": 16,
         "totalWriteBeats": 128
       },
-      "host_exit_observed": false
+      "host_exit_observed": true
     },
     "clean": {
       "uart_payload_ascii": "K000015c8000001ff00000e6e000001a100000000001784ed\n",
@@ -145,12 +145,12 @@
       "phase1_instret": 417,
       "host_staging_rocket_mcycle": 1541357,
       "fased": {
-        "totalReads": 4891,
-        "totalReadBeats": 38953,
+        "totalReads": 4892,
+        "totalReadBeats": 38954,
         "totalWrites": 16,
         "totalWriteBeats": 128
       },
-      "host_exit_observed": false
+      "host_exit_observed": true
     }
   },
   "host_staging_declared_mmio_write_bytes": 258696,
@@ -164,7 +164,7 @@
   "mlp_runtime_fased_traffic": {
     "target_reads_observed": true,
     "target_writes_observed": true,
-    "target_read_beats": 38953,
+    "target_read_beats": 38954,
     "target_write_beats": 128,
     "scope": "whole host program, including ELF fetch and sparse Atlas staging; no per-operation attribution"
   },
@@ -176,7 +176,7 @@
     "model": "FASED_DDR3",
     "fased_bridge_present": true,
     "traffic_reaches_bridge": true,
-    "evidence_sha256": "64aa6c30264b2808bf450e648bf8e9eacee3cb0d82040b57b80fe57a2bbdd9a9",
+    "evidence_sha256": "627e61d4d1292f7cd93bf70e2bb052cbea1917a8a1d4bc823170c9ce076760e9",
     "read_write_topology_reference": "qualified K32 proof; distinct workload",
     "mlp_host_runtime_reads": true,
     "mlp_host_runtime_writes": true
@@ -190,15 +190,15 @@
     "background_invariance_receipt": "a4d1a73a1ce1e95731bb27c11925c935868a5132c1557efdf70e3a936f184309",
     "host_elf": "f9594403ad1f9a4e49a3d4ce83aea9580de66a987d1ae78f7dc50a439b5fdb5e",
     "host_source": "a3b129c526108922515c86d7aa0bbccdf6f05db15ce98aba9d02b9fdadde78f6",
-    "candidate_log": "bafc483d35ae2cbc159ebdb44f48238840fc4aeace491dcb369996259e2944ce",
+    "candidate_log": "d87cd32abe061f89a5af91eb85d32a3337dff1eff96537a246986fa74269318c",
     "candidate_command": "30d66b685f8730a581ddb678d99f2d63f5c29ea8c993725e9722b5cc4ca5f434",
     "candidate_uart": "2365267434138022659021d1e7c1dfe6b82cb0e225883cd763ea93babe0ef8f7",
-    "candidate_fased": "6a89929b35635738bc38aec361bc084b6f9ec78142c113517b5176d2421b43d7",
-    "clean_log": "9cb9f87311517faae0c73682c81c3507d12186a7b34afda3d1bb90f89687cdc6",
+    "candidate_fased": "bd5a044c9ae31deffe054886dd26ed1136b712d86ce1d4424e9387dd73e16fac",
+    "clean_log": "ef9d7c2f9655132b476d282f5f2c97bfe960d27fa774540182b53bb783d0641f",
     "clean_command": "40b07e5c78456ef1ec35c7b4974b4e1663cf8fa1434545c62609e270916964d4",
     "clean_uart": "2365267434138022659021d1e7c1dfe6b82cb0e225883cd763ea93babe0ef8f7",
-    "clean_fased": "6a89929b35635738bc38aec361bc084b6f9ec78142c113517b5176d2421b43d7",
-    "autocounter": "8e050bbfeaf35f8bf9701e0803cbcc3371b1556ac1c75c4640e505167cb44638"
+    "clean_fased": "bd5a044c9ae31deffe054886dd26ed1136b712d86ce1d4424e9387dd73e16fac",
+    "autocounter": "84f507306a01abf75d86276d01d96dc232a77d7b758ef2deed135e09cf13a1f3"
   },
   "engine_event_semantics": {
     "occupancy_bin_bits": [
