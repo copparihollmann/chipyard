@@ -75,7 +75,6 @@ static int fail(const char *where, unsigned actual, unsigned expected) {
   }
   asm volatile("fence rw,rw" ::: "memory");
   if (rd(scratch) != 0x51a7c0deu) return fail("ddr3", rd(scratch), 0x51a7c0deu);
-  printf("DDR3_RW_OK\\n");
 
   wr(0x00040018u, 0);
   uint32_t status = rd(0x00040008u);
@@ -103,6 +102,7 @@ static int fail(const char *where, unsigned actual, unsigned expected) {
     uint32_t actual = rd(0x20084c00u + 4*i);
     if (actual != expected_words[i]) return fail("atlas_output", actual, expected_words[i]);
   }
+  printf("DDR3_RW_OK\\n");
   printf("ATLAS_K32_OK DBG1=%u INSTRET=%u POLLS=%u\\n", cycles, instret, polls);
   return 0;
 }
