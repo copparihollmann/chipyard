@@ -37,7 +37,8 @@ def main() -> None:
             or workload.get("source_contract_sha256") != "1ce9c8c732c3d48ec27dd5a362461cf4fe8695c71e9ff08d43585f57668cf33b"
             or workload.get("model_revision") != "lerobot/smolvla_base@c83c3163b8ca9b7e67c509fffd9121e66cb96205"):
         raise ValueError("Only the pinned synthetic diagnostic workload is supported")
-    if workload.get("stages") != [{"id": "gate_n128", "invocations": 1, "phases": ["complete"]}]:
+    if workload.get("stages") != [{"id": "expert.0.mlp.gate_n128_quantized_chain",
+                                    "invocations": 1, "phases": ["gate_n128"]}]:
         raise ValueError("Unexpected diagnostic stage manifest")
     if (proof["quantization_id"] != manifest["quantization_id"]
             or proof["quantization_id"] != workload["quantization_id"]
@@ -78,7 +79,8 @@ def main() -> None:
         "model_revision": workload["model_revision"],
         "quantization_id": workload["quantization_id"],
         "workload_scope": "diagnostic",
-        "stage_id": "gate_n128", "invocation": 0, "phase_id": "complete",
+        "stage_id": "expert.0.mlp.gate_n128_quantized_chain", "invocation": 0,
+        "phase_id": "gate_n128",
         "backend": "firesim",
         "memory_scenario": proof["memory_scenario"],
         "configuration_id": proof["configuration_id"],

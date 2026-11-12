@@ -7,6 +7,6 @@
   "source_paper_ready": false,
   "workload_scope": "diagnostic",
   "stages": [
-    {"id": "gate_n128", "invocations": 1, "phases": ["complete"]}
+    {"id": "expert.0.mlp.gate_n128_quantized_chain", "invocations": 1, "phases": ["gate_n128"]}
   ]
 }

@@ -113,7 +113,8 @@ After qualification, `scripts/atlas-firesim-sparse-measurement.py` converts
 the proof and Merlin sparse manifest to the shared
 `atlas.smolvla.measurement.v1` receipt using
 `docs/atlas-n128-diagnostic-workload.json`. Both baseline and lookahead are
-separate configurations of the single `gate_n128.complete` diagnostic, so
+separate configurations of the single
+`expert.0.mlp.gate_n128_quantized_chain/gate_n128` diagnostic, so
 they cannot fill a whole action chunk. The receipt records logical host
 staging bytes with unmeasured transfer seconds, `transfer_timing_qualified:
 false`, and zero direct Atlas DRAM/DMA bytes inside the DBG1 kernel window.
