@@ -45,6 +45,11 @@ def main() -> None:
     p.add_argument("--elf", type=Path, required=True)
     p.add_argument("--elf-receipt", type=Path, required=True)
     p.add_argument("--submit", action="store_true")
+    p.add_argument("--max-cycles", type=int, default=MAX_CYCLES,
+                   help="FireSim +max-cycles (x5 = target cycles on this harness)")
+    p.add_argument("--timeout", type=int, default=900, help="queue RUNNING-phase wall cap (s)")
+    p.add_argument("--autocounter-read-rate", type=int, default=AUTOCOUNTER_READ_RATE)
+    p.add_argument("--workload-suffix", default="", help="distinguishes app-whole packages")
     p.add_argument("--priority", type=int, choices=(0, 5), default=0,
                    help="queue tier; 5 (normal) avoids starvation behind steady normal-tier jobs")
     args = p.parse_args()
@@ -52,7 +57,8 @@ def main() -> None:
     receipt = json.loads(args.elf_receipt.read_text())
     schema = receipt.get("schema")
     probes = {"atlas.firesim.dram_reach_probe_elf.v1": "dram-reach-probe",
-              "atlas.firesim.coherence_probe_elf.v1": "coherence-probe"}
+              "atlas.firesim.coherence_probe_elf.v1": "coherence-probe",
+              "atlas.firesim.app_whole_runner_elf.v1": "app-whole"}
     if (schema != "atlas.firesim.vision_qproj_host_elf.v1" and schema not in probes) \
             or receipt["elf_sha256"] != sha(elf):
         raise ValueError("host ELF differs from its build receipt")
@@ -72,7 +78,8 @@ def main() -> None:
     bit_tar = Path(package["files"]["bitstream_tar"]["path"])
     drv_tar = Path(package["files"]["driver_tar"]["path"])
     hwdb = Path(package["files"]["hwdb"]["path"])
-    workload = f"atlas-{variant}-dma25" if probe else f"atlas-vision-qproj-{variant}-dma25"
+    workload = (f"atlas-{variant}{args.workload_suffix}-dma25" if probe
+                else f"atlas-vision-qproj-{variant}-dma25")
     workload_file = DEPLOY / "workloads" / f"{workload}.json"
     config_file = DEPLOY / "config_runtime.yaml"
     current = yaml.safe_load(config_file.read_text())
@@ -80,21 +87,21 @@ def main() -> None:
             not in ("atlas_ee290_u250_15mhz", HWDB_KEY)
             or current["run_farm"]["recipe_arg_overrides"]["run_farm_hosts_to_use"]
             != [{"localhost": "one_fpgas_spec"}]
-            or current["autocounter"]["read_rate"] not in (1000, AUTOCOUNTER_READ_RATE)
+            or current["autocounter"]["read_rate"] not in (1000, 10_000, 100_000)
             or current["host_debug"]["zero_out_dram"] is not False):
         raise ValueError("Garden U250 runtime config changed")
     current["target_config"]["default_hw_config"] = HWDB_KEY
-    current["autocounter"]["read_rate"] = AUTOCOUNTER_READ_RATE
+    current["autocounter"]["read_rate"] = args.autocounter_read_rate
     plusargs = [x for x in current["target_config"]["plusarg_passthrough"].split()
                 if not x.startswith(("+max-cycles=", "+profile-interval="))]
-    plusargs.extend((f"+max-cycles={MAX_CYCLES}", "+profile-interval=10000"))
+    plusargs.extend((f"+max-cycles={args.max_cycles}", "+profile-interval=10000"))
     current["target_config"]["plusarg_passthrough"] = " ".join(plusargs)
     current["workload"]["workload_name"] = workload_file.name
     current["workload"]["terminate_on_completion"] = True
     summary = {"variant": variant, "workload": workload, "elf_sha256": receipt["elf_sha256"],
                "program_sha256": receipt.get("program_sha256"),
                "bit_sha256": package["files"]["bit"]["sha256"],
-               "plusargs_tail": plusargs[-2:], "autocounter_read_rate": AUTOCOUNTER_READ_RATE}
+               "plusargs_tail": plusargs[-2:], "autocounter_read_rate": args.autocounter_read_rate}
     if not args.submit:
         print(json.dumps({"preflight": "passed", **summary}))
         return
@@ -119,7 +126,7 @@ def main() -> None:
         "--consumed-slot", "sim_slot_0", f"{workload}0-{elf.name}",
         "--hwdb-local-uri", "bitstream_tar", bit_tar.as_uri(), "firesim.tar.gz",
         "--hwdb-local-uri", "driver_tar", drv_tar.as_uri(), "driver-bundle.tar.gz",
-        "--timeout", "900",
+        "--timeout", str(args.timeout),
     ]
     env = {k: v for k, v in os.environ.items()
            if k not in ("HOME", "USER", "LOGNAME", "SSH_AUTH_SOCK")}
