@@ -20,7 +20,7 @@ broad model busy is 75.23% MXU0 and 31.84% MXU1.
 | Activation | 94,208 BF16 bytes at VMEM offset `0x01000..0x17fff`, packed by the source model as `(2,23,32,2,16)` from the M50/K720 capture. |
 | Immutable FP8 weights | Phase0: 659,456 bytes; phase1: 659,456 bytes; phase2: 188,416 bytes. Upload to `0x18000` only at each phase boundary; largest phase ends exactly at output start `0xb9000`. |
 | Persistent BF16 output | Prefill `0xb9000..0xf8fff` (262,144 bytes) to `0xA5`; 32 groups write four 2,048-byte tiles each, two M32 blocks × two N32 channels. Final output ends at `0xf9000`, inside VMEM. |
-| Private scratch | `0x00800..0x00fff` (2 KiB) may change; model excludes it from protected full-state comparisons. |
+| Private scratch | `0x00000..0x007ff` (2 KiB) may change; model excludes it from protected full-state comparisons. |
 | Atlas DRAM/DMA | Zero instructions/bytes in this resident gate. Host ELF arrays may reside in DDR3 and the Rocket host copies them by MMIO; that transfer is outside Atlas kernel ROI. |
 
 The 32 groups are ordered 14 in phase0, 14 in phase1, and 4 in phase2. The
