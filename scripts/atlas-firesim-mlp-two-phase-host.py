@@ -39,6 +39,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--manifest", required=True, type=Path)
     parser.add_argument("--output-c", required=True, type=Path)
+    parser.add_argument("--skip-vmem-zero-fill", action="store_true",
+                        help="Stage declared writes only; requires separate arbitrary-background model proof")
     args = parser.parse_args()
     root = args.manifest.parent
     manifest = json.loads(args.manifest.read_text())
@@ -92,6 +94,10 @@ def main() -> None:
             if phase["postlaunch_full_vmem_sha256"] != phases[1]["prelaunch_full_vmem_sha256"]:
                 raise ValueError("Producer0 prelaunch does not follow prepack")
 
+    initial_fill = ("  /* ATLAS_INIT_SPARSE_ONLY: omitted VMEM bytes are unclaimed. */"
+                    if args.skip_vmem_zero_fill else
+                    "  /* ATLAS_INIT_FULL_ZERO: all 1 MiB VMEM bytes are written. */\n"
+                    "  for (unsigned i = 0; i < (1u << 18); ++i) wr(VMEM_BASE + 4*i, 0);")
     source = """#include <stdint.h>
 #include <stdio.h>
 
@@ -99,6 +105,12 @@ def main() -> None:
 #define IMEM_BASE ((uintptr_t)0x00020000u)
 static inline uint32_t rd(uintptr_t addr) { return *(volatile uint32_t *)addr; }
 static inline void wr(uintptr_t addr, uint32_t value) { *(volatile uint32_t *)addr = value; }
+/* HOST_STAGE_CYCLE_V1: Rocket mcycle; excludes Atlas DBG1 kernel windows. */
+static inline uint64_t host_cycle(void) {
+  uint64_t value;
+  asm volatile("csrr %0, mcycle" : "=r"(value));
+  return value;
+}
 static void uart_tx(char byte) {
   const uintptr_t uart = 0x10020000u;
   for (unsigned i = 0; i < 100000; ++i) if (!(rd(uart) & 0x80000000u)) break;
@@ -152,8 +164,10 @@ int main(void) {{
   wr(0x00040018u, 0);
   uint32_t status = rd(0x00040008u);
   if (status != 1 && status != 5) return fail("initial_status", status);
-  for (unsigned i = 0; i < (1u << 18); ++i) wr(VMEM_BASE + 4*i, 0);
+  uint64_t staging_start = host_cycle();
+{initial_fill}
 {chr(10).join(writes)}
+  uint64_t staging_cycles = host_cycle() - staging_start;
   uint32_t cycles0, instret0, cycles1, instret1;
   if (run_phase(program_0, {phases[0]['program_bytes'] // 4},
                 0x{phases[0]['expected_output']['physical_address']:x}u,
@@ -171,6 +185,8 @@ int main(void) {{
              instret1 == {phases[1]['instret_model']}u ? 'K' : 'X');
   uart_hex32(cycles0); uart_hex32(instret0);
   uart_hex32(cycles1); uart_hex32(instret1);
+  uart_hex32((uint32_t)(staging_cycles >> 32));
+  uart_hex32((uint32_t)staging_cycles);
   uart_tx('\\n');
   printf("ATLAS_MLP_TWO_PHASE_OK C0=%u I0=%u C1=%u I1=%u\\n",
          cycles0, instret0, cycles1, instret1);

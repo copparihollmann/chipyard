@@ -15,10 +15,11 @@ def sha(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def read_uart(path: Path, phases: list[dict]) -> dict:
-    payload = path.read_bytes()[:34]
-    if (len(payload) != 34 or payload[:1] != b"K" or payload[-1:] != b"\n"
-            or any(byte not in b"0123456789abcdef" for byte in payload[1:33])):
+def read_uart(path: Path, phases: list[dict], host_stage_counter: bool) -> dict:
+    length = 50 if host_stage_counter else 34
+    payload = path.read_bytes()[:length]
+    if (len(payload) != length or payload[:1] != b"K" or payload[-1:] != b"\n"
+            or any(byte not in b"0123456789abcdef" for byte in payload[1:-1])):
         raise ValueError(f"MLP host output/counter gate failed: {payload!r}")
     numbers = [int(payload[1 + 8 * i : 9 + 8 * i], 16) for i in range(4)]
     for i, phase in enumerate(phases):
@@ -26,9 +27,13 @@ def read_uart(path: Path, phases: list[dict]) -> dict:
             raise ValueError(f"Phase{i} DBG1 differs from model")
         if numbers[2 * i + 1] != phase["instret_model"]:
             raise ValueError(f"Phase{i} INSTRET differs from model")
-    return {"uart_payload_ascii": payload.decode(), "output_validated": True,
-            "phase0_dbg1": numbers[0], "phase0_instret": numbers[1],
-            "phase1_dbg1": numbers[2], "phase1_instret": numbers[3]}
+    result = {"uart_payload_ascii": payload.decode(), "output_validated": True,
+              "phase0_dbg1": numbers[0], "phase0_instret": numbers[1],
+              "phase1_dbg1": numbers[2], "phase1_instret": numbers[3]}
+    if host_stage_counter:
+        result["host_staging_rocket_mcycle"] = ((int(payload[33:41], 16) << 32)
+                                                 | int(payload[41:49], 16))
+    return result
 
 
 def fased_stats(path: Path) -> dict[str, int]:
@@ -59,6 +64,11 @@ def auto_phases(path: Path, phases: list[dict]) -> tuple[list[dict], dict]:
                             **{name: int(row[col]) for name, col in indices.items()}})
     if not samples or samples[-1]["roi_c00_markers"] != 4:
         raise ValueError("Expected four compiler C00 reads across two phases")
+    marker_samples = [next((sample["target_cycle_sample"] for sample in samples
+                            if sample["roi_c00_markers"] >= marker), None)
+                      for marker in range(1, 5)]
+    if any(value is None for value in marker_samples):
+        raise ValueError("Missing sampled C00 marker transition")
     plateau = [sample for sample in samples if sample["roi_c00_markers"] == 2]
     if not plateau or not any(sample["roi_c00_markers"] == 3 for sample in samples):
         raise ValueError("No sampled host gap separating the two Atlas ROIs")
@@ -82,6 +92,10 @@ def auto_phases(path: Path, phases: list[dict]) -> tuple[list[dict], dict]:
                        "engine_events": {key: event[key] for key in names if key.startswith(("mxu", "vpu"))}})
     return result, {"first_plateau_target_cycle_sample": first["target_cycle_sample"],
                     "final_target_cycle_sample": final["target_cycle_sample"],
+                    "marker_transition_target_cycle_samples": marker_samples,
+                    "host_preface_to_phase0_start_cycles_sampled": marker_samples[0],
+                    "interphase_gap_cycles_sampled": marker_samples[2] - marker_samples[1],
+                    "host_time_precision_target_cycles": 1000,
                     "first_cumulative_marker_count": 2,
                     "final_cumulative_marker_count": 4,
                     "first_cumulative_raw_roi_cycles": first["roi_cycles"],
@@ -145,6 +159,8 @@ def main() -> None:
     parser.add_argument("--manifest", required=True, type=Path)
     parser.add_argument("--run-name", default="run-mlp-two-phase")
     parser.add_argument("--variant", default="interleaved", choices=("interleaved", "prefetch"))
+    parser.add_argument("--initial-state-mode", default="full-zero", choices=("full-zero", "sparse-only"))
+    parser.add_argument("--background-invariance-receipt", type=Path)
     parser.add_argument("--host-elf", type=Path)
     parser.add_argument("--host-source", type=Path)
     parser.add_argument("--out", required=True, type=Path)
@@ -175,6 +191,19 @@ def main() -> None:
     evidence["k32_ddr3_read_write_proof"] = sha(k32_path)
     host_elf = args.host_elf or tmp / "mlp-two-phase-host.riscv"
     host_source = args.host_source or tmp / "mlp-two-phase-host.c"
+    source_text = host_source.read_text()
+    zero_fill_loop = "for (unsigned i = 0; i < (1u << 18); ++i) wr(VMEM_BASE + 4*i, 0);"
+    source_is_full_zero = zero_fill_loop in source_text and "ATLAS_INIT_SPARSE_ONLY" not in source_text
+    source_is_sparse_only = "ATLAS_INIT_SPARSE_ONLY" in source_text and zero_fill_loop not in source_text
+    if not (source_is_full_zero if args.initial_state_mode == "full-zero" else source_is_sparse_only):
+        raise ValueError("Host VMEM initialization mode mismatch")
+    if args.initial_state_mode == "sparse-only":
+        if args.background_invariance_receipt is None:
+            raise ValueError("Sparse-only run requires arbitrary-background model proof")
+        evidence["background_invariance_receipt"] = sha(args.background_invariance_receipt)
+        staged_bytes -= 1 << 20
+    elif args.background_invariance_receipt is not None:
+        raise ValueError("Background invariance receipt belongs only to sparse-only mode")
     evidence["host_elf"] = sha(host_elf)
     evidence["host_source"] = sha(host_source)
     runs = {}
@@ -191,7 +220,7 @@ def main() -> None:
             if plusarg not in log:
                 raise ValueError(f"DDR3 plusarg missing in {mode}: {plusarg}")
         uart_path, fased_path = run / "uart0.out", run / "memory_stats0.csv"
-        item = read_uart(uart_path, phases)
+        item = read_uart(uart_path, phases, "HOST_STAGE_CYCLE_V1" in source_text)
         item["fased"] = fased_stats(fased_path)
         item["host_exit_observed"] = (run / "sim.exit").exists()
         runs[mode] = item
@@ -216,7 +245,7 @@ def main() -> None:
         "schema": "atlas.firesim.mlp_two_phase_proof.v1",
         "qualification_status": "output_and_roi_qualified",
         "workload_scope": "diagnostic",
-        "configuration_id": f"ee290-pinned-firesim-metasim-mlp-prefix2-{args.variant}",
+        "configuration_id": f"ee290-pinned-firesim-metasim-mlp-prefix2-{args.variant}-{args.initial_state_mode}",
         "memory_scenario": "firesim_ddr3",
         "memory_path_id": f"chiptop0_serialtl_chiptop1_axi_fased_ddr3_sg093_500mhz_{timing_sha[:12]}",
         "window_id": "atlas.dbg1_c00_delta32.v1_per_phase",
@@ -224,13 +253,21 @@ def main() -> None:
         "source_abi_sha256": manifest["source_abi_sha256"],
         "source_model_receipt_sha256": manifest["model_receipt_sha256"],
         "host_elf_sha256": evidence["host_elf"],
-        "input_hash_scope": "zero-filled 1MiB VMEM plus phase0 sparse writes; modeled state only, no on-target full-memory readback",
-        "model_prelaunch_full_vmem_sha256": phases[0]["prelaunch_full_vmem_sha256"],
+        "input_hash_scope": ("zero-filled 1MiB VMEM plus phase0 sparse writes; modeled state only, no on-target full-memory readback"
+                             if args.initial_state_mode == "full-zero" else
+                             "declared phase0 sparse writes only; omitted VMEM bytes unclaimed and checked for model output invariance"),
+        "initial_state_mode": args.initial_state_mode,
+        "model_prelaunch_full_vmem_sha256": (phases[0]["prelaunch_full_vmem_sha256"]
+                                             if args.initial_state_mode == "full-zero" else None),
+        "background_invariance_receipt_sha256": evidence.get("background_invariance_receipt"),
         "full_prelaunch_vmem_hash_verified_on_host": False,
         "phases": measured_phases,
         "roi_sampling": roi_sampling,
         "runs": runs,
         "host_staging_declared_mmio_write_bytes": staged_bytes,
+        "host_staging_rocket_mcycle": runs["candidate"].get("host_staging_rocket_mcycle"),
+        "host_staging_cycle_scope": ("Rocket mcycle from after initial Atlas status check to completion of VMEM staging; excludes Atlas kernel windows"
+                                     if "HOST_STAGE_CYCLE_V1" in source_text else None),
         "atlas_dram_bytes": 0, "atlas_dma_bytes": 0,
         "host_staging_latency_qualified": False,
         "mlp_runtime_fased_traffic": {
