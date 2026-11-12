@@ -197,7 +197,12 @@ def instrument(firrtl: str, annotations: list[dict], clean: bool = False,
                                  or "  module ChipTop_1 :" in firrtl):
         raise ValueError("Expected a single EE290SimConfig ChipTop")
     if "  module SerialRAM :" in firrtl:
-        raise ValueError("Untimed SerialRAM is present in the target")
+        # Direct topology: the harness SerialRAM is the TSI-to-TileLink loader
+        # on the chip's client-only SerialTL; it must hold no memory.
+        sr_start = firrtl.index("  module SerialRAM :")
+        sr_end = MODULE_END.search(firrtl, sr_start + 10).start()
+        if topology != "direct" or re.search(r"(?m)^\s+(?:mem|smem|cmem) ", firrtl[sr_start:sr_end]):
+            raise ValueError("Untimed SerialRAM memory is present in the target")
 
     fased = [
         a for a in annotations
