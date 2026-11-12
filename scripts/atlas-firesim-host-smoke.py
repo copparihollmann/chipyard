@@ -60,7 +60,17 @@ def main() -> None:
 
 static inline uint32_t rd(uintptr_t addr) { return *(volatile uint32_t *)addr; }
 static inline void wr(uintptr_t addr, uint32_t value) { *(volatile uint32_t *)addr = value; }
+static void uart_marker(char marker) {
+  const uintptr_t uart = 0x10020000u;
+  wr(uart + 0x18u, 4340u); // 500 MHz peripheral clock / 115200 baud.
+  wr(uart + 0x08u, 1u);    // TX enable.
+  for (unsigned i = 0; i < 100000; ++i) {
+    if (!(rd(uart) & 0x80000000u)) break;
+  }
+  wr(uart, (uint32_t)(unsigned char)marker);
+}
 static int fail(const char *where, unsigned actual, unsigned expected) {
+  uart_marker('F');
   printf("FAIL %s got=%08x expected=%08x\\n", where, actual, expected);
   return 1;
 }
@@ -102,6 +112,10 @@ static int fail(const char *where, unsigned actual, unsigned expected) {
     uint32_t actual = rd(0x20084c00u + 4*i);
     if (actual != expected_words[i]) return fail("atlas_output", actual, expected_words[i]);
   }
+  // One UART0 byte is a bounded side channel if HTIF stdout is slow.  K/J
+  // both mean every output word passed; K is DBG1=475, J is DBG1=474.
+  uart_marker(instret == 46 && cycles == 475 ? 'K' :
+              instret == 46 && cycles == 474 ? 'J' : 'X');
   printf("DDR3_RW_OK\\n");
   printf("ATLAS_K32_OK DBG1=%u INSTRET=%u POLLS=%u\\n", cycles, instret, polls);
   return 0;

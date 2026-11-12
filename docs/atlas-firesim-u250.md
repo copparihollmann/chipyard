@@ -57,6 +57,12 @@ board fixture to a RISC-V host test. Compile its generated C with the pinned
 checks a scratch DDR3 word, programs Atlas IMEM/VMEM over MMIO, checks ECALL,
 DBG1, instruction count, and every output word. This is a metasim qualification
 image, separate from physical board use.
+After the output check, it emits one byte on ChipTop0 UART0 at `0x10020000`
+before HTIF stdout. `K` means all output words matched, DBG1 was 475, and
+INSTRET was 46; `J` means the same with DBG1 474; `X` means outputs matched but
+one of those reference counters differed; `F` means a host-side check failed.
+This marker is diagnostic only: a qualified receipt still needs the exact
+DBG1 value and clean/profiled output parity.
 
 For the pinned Merlin/TorchAO N128 quantized-chain workload, use
 `scripts/atlas-firesim-sparse-host.py --manifest <Merlin sparse-loader manifest>
