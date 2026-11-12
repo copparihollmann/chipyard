@@ -83,7 +83,8 @@ def main() -> None:
     log = (args.capture / "uartlog").read_text(errors="replace").replace("\r", "")
     one = lambda tag, n: [int(x, 16) for x in re.findall(rf"(?m)^{tag}" + "([0-9a-f]{16})" * n + "$", log)[-1]] \
         if n and re.search(rf"(?m)^{tag}" + "[0-9a-f]{16}" * n + "$", log) else None
-    w = re.search(r"(?m)^W([0-9a-f]{16})([0-9a-f]{16})([0-9a-f]{8})([0-9a-f]{8})$", log)
+    # Progress dots precede the W record on the same UART line.
+    w = re.search(r"(?m)^\.*W([0-9a-f]{16})([0-9a-f]{16})([0-9a-f]{8})([0-9a-f]{8})$", log)
     if not w:
         raise ValueError("warm-window record missing (run did not complete)")
     start, end = int(w[1], 16), int(w[2], 16)
