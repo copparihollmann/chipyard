@@ -7,6 +7,7 @@ firrtl="$tmp/atlas-profile-dma.sfc.fir"
 annotations="$tmp/atlas-profile-dma.anno.json"
 manifest="$tmp/atlas-profile-dma-overlay.json"
 output="$tmp/goldengate-dma"
+mkdir -p "$output"
 
 python3 - "$tmp" "$firrtl" "$annotations" "$manifest" <<'PY'
 import hashlib, json, sys
