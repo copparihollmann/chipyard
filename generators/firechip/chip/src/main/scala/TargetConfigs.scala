@@ -200,6 +200,32 @@ class FireSimRocketConfig extends Config(
   new chipyard.RocketConfig)
 // DOC include end: firesimconfig
 
+/**
+  * FireSim harness for the EE290 taped-out Atlas ChipTop0 and its separate
+  * coreless bringup host. ChipTop0 retains EE290SimPeripheralConfig, including
+  * its 32-bit SerialTL PHY and lack of a direct memory port. The multichip
+  * SerialTL connection reaches the host's AXI memory port, where the normal
+  * FASED bridge can model DDR3 when selected by PLATFORM_CONFIG.
+  *
+  * Do not add WithFireSimConfigTweaks here: it changes target-level debug,
+  * clock gating, SerialTL width, UART, and memory parameters.
+  */
+class FireSimEE290TetheredConfig extends Config(
+  new WithFireSimHarnessClockBridgeInstantiator ++
+  new chipyard.harness.WithMultiChipSerialTL(0, 1) ++
+  new chipyard.harness.WithMultiChip(0, new Config(
+    // TL monitors are assertion-only and their 16K source slots exceed
+    // Verilator's literal-width limit after Golden Gate transformation.
+    new WithoutTLMonitors ++
+    new chipyard.harness.WithTiedOffJTAG ++
+    new WithDefaultFireSimBridges ++
+    new chipyard.EE290SimPeripheralConfig)) ++
+  new chipyard.harness.WithMultiChip(1, new Config(
+    new WithoutTLMonitors ++
+    new WithTSIBridgeOverUARTTSI ++
+    new WithDefaultFireSimBridges ++
+    new chipyard.EE290BringupHostConfig)))
+
 class FireSimRocket1GiBDRAMConfig extends Config(
   new freechips.rocketchip.subsystem.WithExtMemSize((1 << 30) * 1L) ++
   new FireSimRocketConfig)

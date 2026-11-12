@@ -8,8 +8,9 @@ import org.chipsalliance.cde.config.{Config}
 import freechips.rocketchip.diplomacy.{LazyModule}
 import freechips.rocketchip.subsystem._
 import sifive.blocks.devices.uart._
-import testchipip.serdes.{DecoupledExternalSyncPhitIO}
-import testchipip.tsi.{SerialRAM}
+import testchipip.serdes.{DecoupledExternalSyncPhitIO, SerialWidthAdapter}
+import testchipip.tsi.{SerialRAM, TSI, TSIIO}
+import testchipip.uart.UARTToSerial
 
 import chipyard.iocell._
 import chipyard.iobinders._
@@ -73,6 +74,31 @@ class WithTSIBridgeAndHarnessRAMOverSerialTL extends HarnessBinder({
         TSIBridge(th.harnessBinderClock, ram.io.tsi.get, mainMemoryName, th.harnessBinderReset.asBool)(th.p)
       }
     }
+  }
+})
+
+/** Drive the EE290 bringup host's UART-TSI port from a FireSim TSI bridge.
+  *
+  * The usual simulation binder instantiates the DPI SimTSI black box.  That
+  * black box is not a FireSim host bridge, so FESVR cannot load the tethered
+  * Atlas target through it.  Reuse the tapeout host's UART and TSI-to-TL path
+  * and replace only the harness-side endpoint.
+  */
+class WithTSIBridgeOverUARTTSI extends HarnessBinder({
+  case (th: FireSim, port: UARTTSIPort, chipId: Int) => {
+    val freq = th.getHarnessBinderClockFreqHz.toInt
+    val uartToSerial = Module(new UARTToSerial(freq, port.io.uart.c))
+    val widthAdapter = Module(new SerialWidthAdapter(8, TSI.WIDTH))
+    widthAdapter.io.narrow.flipConnect(uartToSerial.io.serial)
+    uartToSerial.io.uart.rxd := port.io.uart.txd
+    port.io.uart.rxd := uartToSerial.io.uart.txd
+    assert(!uartToSerial.io.dropped)
+
+    // FESVR may preload the host ELF through loadmem. Runtime CPU fetches
+    // and accesses still traverse SerialTL and the FASED bridge.
+    val mainMemoryName = Option.when(th.chipParameters(chipId)(ExtMem).isDefined)(MainMemoryConsts.globalName(chipId))
+    TSIBridge(th.harnessBinderClock, TSIIO(widthAdapter.io.wide), mainMemoryName,
+      th.harnessBinderReset.asBool)(th.p)
   }
 })
 

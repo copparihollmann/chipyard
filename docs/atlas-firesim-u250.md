@@ -1,0 +1,77 @@
+# Atlas taped-out target on FireSim U250
+
+This configuration keeps ChipTop0 at the pinned `EE290SimPeripheralConfig` used
+by `TetheredEE290Config`. ChipTop0 has no direct AXI memory port: its off-chip
+transactions cross the 32-bit SerialTL link into the coreless ChipTop1 bringup
+host. ChipTop1 exposes the AXI memory port to the FireSim FASED bridge. The
+host's UART-TSI port is driven by a FireSim TSI bridge so FESVR can load and
+read memory; using the simulation-only DPI `SimTSI` endpoint would leave the
+FPGA build without a host loader. FESVR can preload the host ELF through the
+`MainMemory_1` loadmem widget. Runtime Shuttle fetches and accesses still
+traverse ChipTop0 SerialTL and the FASED DDR3 path; count only those target
+transactions as DDR3 traffic evidence.
+
+`FireSimEE290TetheredConfig` changes harness binders and I/O cell models only.
+It ties the ChipTop0 JTAG pins inactive in the FireSim harness so the
+simulation-only DPI `SimJTAG` module does not enter FPGA synthesis.
+It disables TileLink assertion monitors in both chips for FireSim synthesis;
+the pinned monitor implementation otherwise emits 131,087-bit literals that
+Verilator cannot parse. This removes read-only checks, not TileLink datapaths.
+The uninstrumented `AtlasCore` FIRRTL module from FireSim elaboration is
+byte-identical to the same module in `TetheredEE290Config` elaboration at pinned
+Chipyard commit `245f2a9d203be685176cc01e26e28029c5593202`:
+`c9e3c4d36de6213924ad5b95c12e4b86c4b8a61ebf4e2cddc351c5aa6b16d2c7`.
+The ChipTop0 wrapper differs in its FireSim I/O cell implementations.
+
+The passive profiler is applied to generated FIRRTL by
+`scripts/atlas-firesim-profile-overlay.py`. It adds an AtlasCore-local active
+register that starts after the first compiler-profile C00 read and stops on the
+second. AutoCounter events report ROI cycles, the two C00 markers, eight
+compute-busy combinations indexed by `MXU0 + 2*MXU1 + 4*VPU`, two MXU
+data-busy counts, and MXU0/MXU1/VPU command counts. The event nodes are gated
+in target logic; sampling the AutoCounter bridge is not used to define ROI.
+The compiler's DBG1 delta is the reference for `atlas_roi_cycles`, and a run
+is valid only when the marker count is two and the eight bins sum to that
+delta. The overlay is a separate build variant, so the clean target remains
+available for cycle and output parity checks.
+
+The intended platform config is
+`FRFCFS16GBQuadRank_WithAutoCounter_BaseXilinxAlveoU250Config`: FASED DDR3,
+four ranks, eight banks, 16 GiB, FR-FCFS scheduler window eight, queue depth
+eight, and 32 outstanding reads/writes. ChipTop1 uses 500 MHz bus clocks.
+FASED's default timing registers assume 1 GHz; generate a runtime config at
+500 MHz before interpreting latency. The U250 `--frequency` setting controls
+the FPGA host clock and must be reported separately from target cycles and
+the simulated memory clock. The pinned FireSim runtime-config generator throws
+`must be inside Builder context` before accepting parameters. Use
+`scripts/atlas-firesim-ddr3-runtime.py` to derive explicit timing plusargs
+from the bundled Micron 4096Mb x8 `sg093` JSON. The generated manifest records
+the source and plusarg hashes; pass those plusargs to every simulator run.
+
+`scripts/atlas-firesim-host-smoke.py` converts the compiler-generated K32
+board fixture to a RISC-V host test. Compile its generated C with the pinned
+`riscv64-unknown-elf-gcc` and `htif_nano.specs`; the host runs from DDR3,
+checks a scratch DDR3 word, programs Atlas IMEM/VMEM over MMIO, checks ECALL,
+DBG1, instruction count, and every output word. This is a metasim qualification
+image, separate from physical board use.
+
+## Required gates before Vivado launch
+
+1. Elaborate both configs and confirm the uninstrumented AtlasCore hashes
+   match; ensure no `SerialRAM` or DPI `SimTSI` module in the FireSim target.
+2. Confirm exactly one FASED bridge, one TSI bridge, and all 15 Atlas
+   AutoCounter events in Golden Gate output.
+3. In metasim, load a small compiler-generated Atlas program through TSI,
+   check output and DBG1, and prove a read and write initiated on the
+   SerialTL/ChipTop1 AXI path traverses FASED with model latency. A bridge
+   annotation alone is insufficient proof of timed traffic.
+4. Run clean and instrumented variants of the same image and input. Require
+   identical output, target cycles, instruction count, and stable memory
+   transaction behavior. Then launch isolated 50/25/15 MHz Vivado jobs
+   concurrently, each with a 12-logical-CPU affinity and `set jobs 12`.
+
+Until gate 3 passes, any receipt must leave
+`memory_path_proof.traffic_reaches_bridge=false`, and no result may be labeled
+`firesim_ddr3`. Use a distinct `memory_path_id` for this
+ChipTop0-SerialTL-ChipTop1-AXI-FASED route, including a hash of the runtime
+DDR3 configuration. It is not equivalent to an npu-model direct-AXI path.
