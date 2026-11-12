@@ -44,6 +44,7 @@ def main() -> None:
     p.add_argument("--bitgen-log", type=Path, required=True)
     p.add_argument("--timing-report", type=Path, required=True)
     p.add_argument("--source-manifest", type=Path, required=True)
+    p.add_argument("--clock-xci", type=Path, required=True)
     p.add_argument("--as3-source", required=True)
     p.add_argument("--full-build-exit", default="pending")
     p.add_argument("--output", type=Path, required=True)
@@ -52,6 +53,10 @@ def main() -> None:
     if (f"target_host_mhz={args.mhz}" not in source_lines
             or f"source_sv_sha256={SOURCE_SV_SHA}" not in source_lines):
         raise ValueError("Source SV or requested host clock changed")
+    clock_xci = args.clock_xci.read_text()
+    if not re.search(r'"CLKOUT1_REQUESTED_OUT_FREQ":\s*\[\s*\{\s*"value":\s*"'
+                     + str(args.mhz) + r'"', clock_xci):
+        raise ValueError("Generated clock IP does not use requested host MHz")
     log = args.bitgen_log.read_text(errors="replace")
     if ("Bitgen Completed Successfully." not in log
             or "write_bitstream completed successfully" not in log
@@ -80,7 +85,8 @@ def main() -> None:
         "bitgen_completed": True,
         "full_build_exit_at_receipt": args.full_build_exit,
         "files_sha256": {path.name: file_sha(path) for path in
-                         (args.bitgen_log, args.timing_report, args.source_manifest)},
+                         (args.bitgen_log, args.timing_report, args.source_manifest,
+                          args.clock_xci)},
         "goldengate_header_sha256": HEADER_SHA,
         "source_sv_sha256": SOURCE_SV_SHA,
         "driver_sha256": DRIVER_SHA,
