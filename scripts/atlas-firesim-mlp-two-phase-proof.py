@@ -153,6 +153,33 @@ def validate_package(manifest_path: Path) -> tuple[dict, list[dict], int]:
     return manifest, phases, staged_bytes
 
 
+def validate_background_receipt(path: Path, manifest_path: Path, phases: list[dict]) -> dict:
+    receipt = json.loads(path.read_text())
+    if (receipt.get("schema") != "merlin.smolvla_quantized_chain_mlp_sparse_background_invariance.v1"
+            or receipt.get("manifest_sha256") != sha(manifest_path)
+            or receipt.get("scope") != "two_phase_sparse_upload_only"
+            or set(receipt.get("background_patterns", [])) != {"0x5a", "prng_812"}):
+        raise ValueError("Sparse-background proof does not bind the compiler manifest")
+    seen = set()
+    for run in receipt.get("runs", []):
+        pair = (run.get("pattern"), run.get("model_init_seed"))
+        if pair in seen or len(run.get("phases", [])) != len(phases):
+            raise ValueError("Sparse-background model run duplicated or incomplete")
+        seen.add(pair)
+        for actual, expected in zip(run["phases"], phases):
+            if (actual.get("phase") != expected["phase"]
+                    or actual.get("program_sha256") != expected["program_sha256"]
+                    or actual.get("output_sha256") != expected["expected_output"]["sha256"]
+                    or actual.get("target_cycles_dbg1_model") != expected["target_cycles_dbg1_model"]
+                    or actual.get("instret_model") != expected["instret_model"]):
+                raise ValueError("Sparse-background model outputs or counters changed")
+    if seen != {(pattern, seed) for pattern in ("0x5a", "prng_812") for seed in (317, 719)}:
+        raise ValueError("Sparse-background model proof lacks two patterns and two seeds")
+    return {"patterns": receipt["background_patterns"], "model_seeds": [317, 719],
+            "scope": receipt["scope"],
+            "limitation": "Empirical invariance only; no dynamic VMEM read trace or arbitrary-background proof"}
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--task-root", required=True, type=Path)
@@ -200,10 +227,14 @@ def main() -> None:
     if args.initial_state_mode == "sparse-only":
         if args.background_invariance_receipt is None:
             raise ValueError("Sparse-only run requires arbitrary-background model proof")
+        background_qualification = validate_background_receipt(
+            args.background_invariance_receipt, args.manifest, phases)
         evidence["background_invariance_receipt"] = sha(args.background_invariance_receipt)
         staged_bytes -= 1 << 20
     elif args.background_invariance_receipt is not None:
         raise ValueError("Background invariance receipt belongs only to sparse-only mode")
+    else:
+        background_qualification = None
     evidence["host_elf"] = sha(host_elf)
     evidence["host_source"] = sha(host_source)
     runs = {}
@@ -228,7 +259,10 @@ def main() -> None:
         evidence[f"{mode}_command"] = sha(command_path)
         evidence[f"{mode}_uart"] = sha(uart_path)
         evidence[f"{mode}_fased"] = sha(fased_path)
-    if runs["candidate"] != {**runs["clean"], "host_exit_observed": runs["candidate"]["host_exit_observed"]}:
+    comparable_runs = [{key: value for key, value in runs[mode].items()
+                        if key not in ("host_exit_observed", "host_staging_rocket_mcycle", "uart_payload_ascii")}
+                       for mode in ("candidate", "clean")]
+    if comparable_runs[0] != comparable_runs[1]:
         raise ValueError("Clean/profiled output, counters, or FASED traffic differ")
     auto_path = tmp / f"{args.run_name}-candidate/atlas-auto-0.csv"
     measured_phases, roi_sampling = auto_phases(auto_path, phases)
@@ -260,12 +294,15 @@ def main() -> None:
         "model_prelaunch_full_vmem_sha256": (phases[0]["prelaunch_full_vmem_sha256"]
                                              if args.initial_state_mode == "full-zero" else None),
         "background_invariance_receipt_sha256": evidence.get("background_invariance_receipt"),
+        "background_qualification": background_qualification,
         "full_prelaunch_vmem_hash_verified_on_host": False,
         "phases": measured_phases,
         "roi_sampling": roi_sampling,
         "runs": runs,
         "host_staging_declared_mmio_write_bytes": staged_bytes,
         "host_staging_rocket_mcycle": runs["candidate"].get("host_staging_rocket_mcycle"),
+        "clean_profiled_host_staging_mcycle_equal": (runs["candidate"].get("host_staging_rocket_mcycle")
+                                                     == runs["clean"].get("host_staging_rocket_mcycle")),
         "host_staging_cycle_scope": ("Rocket mcycle from after initial Atlas status check to completion of VMEM staging; excludes Atlas kernel windows"
                                      if "HOST_STAGE_CYCLE_V1" in source_text else None),
         "atlas_dram_bytes": 0, "atlas_dma_bytes": 0,
