@@ -1,0 +1,125 @@
+#!/usr/bin/env python3
+"""Queue one full-size vision q_proj variant on the routed DMA25 U250 image.
+
+The queue's overlay reaches the task-local ``config_runtime.yaml`` through a
+symlink, so variants must be submitted one at a time: this script refuses to
+rewrite the runtime config while any Atlas queue job from this task is QUEUED
+or RUNNING.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import subprocess
+from pathlib import Path
+
+import yaml
+
+
+TASK_TMP = Path("/scratch/agustin/chipyard/tasks/atlas-firesim-u250/.tmp")
+DEPLOY = TASK_TMP / "build-source/sims/firesim/deploy"
+HWDB_KEY = "atlas_ee290_u250_15mhz_dma25"
+# FireSim +max-cycles is counted in a 5x slower base clock on this harness:
+# max-cycles=100M timed out at 499,999,997 target cycles in jobs 4051/4067.
+MAX_CYCLES = 300_000_000
+AUTOCOUNTER_READ_RATE = 10_000
+
+
+def sha(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def busy_atlas_jobs() -> list[str]:
+    out = subprocess.run(["firesim-queue", "status"], text=True, check=True,
+                         stdout=subprocess.PIPE).stdout
+    return [line for line in out.splitlines()
+            if "atlas-" in line and ("QUEUED" in line or "RUNNING" in line)]
+
+
+def main() -> None:
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--package-manifest", type=Path, required=True)
+    p.add_argument("--elf", type=Path, required=True)
+    p.add_argument("--elf-receipt", type=Path, required=True)
+    p.add_argument("--submit", action="store_true")
+    args = p.parse_args()
+    elf = args.elf.resolve()
+    receipt = json.loads(args.elf_receipt.read_text())
+    if receipt.get("schema") != "atlas.firesim.vision_qproj_host_elf.v1" \
+            or receipt["elf_sha256"] != sha(elf):
+        raise ValueError("vision host ELF differs from its build receipt")
+    variant = receipt["variant"]
+    package = json.loads(args.package_manifest.read_text())
+    if (package["schema"] != "atlas.firesim.u250_dma25_queue_package.v1"
+            or package["observer_events"] != 25
+            or package["fpga_host_clock_hz"] != 15000000
+            or package["target_clock_hz"] != 500000000
+            or package["timing"]["setup_wns_ns"] < 0
+            or package["timing"]["hold_whs_ns"] < 0):
+        raise ValueError("DMA25 bitstream package is unqualified")
+    for label, row in package["files"].items():
+        if sha(Path(row["path"])) != row["sha256"]:
+            raise ValueError(f"DMA25 package file changed: {label}")
+    bit_tar = Path(package["files"]["bitstream_tar"]["path"])
+    drv_tar = Path(package["files"]["driver_tar"]["path"])
+    hwdb = Path(package["files"]["hwdb"]["path"])
+    workload = f"atlas-vision-qproj-{variant}-dma25"
+    workload_file = DEPLOY / "workloads" / f"{workload}.json"
+    config_file = DEPLOY / "config_runtime.yaml"
+    current = yaml.safe_load(config_file.read_text())
+    if (current["target_config"]["default_hw_config"]
+            not in ("atlas_ee290_u250_15mhz", HWDB_KEY)
+            or current["run_farm"]["recipe_arg_overrides"]["run_farm_hosts_to_use"]
+            != [{"localhost": "one_fpgas_spec"}]
+            or current["autocounter"]["read_rate"] not in (1000, AUTOCOUNTER_READ_RATE)
+            or current["host_debug"]["zero_out_dram"] is not False):
+        raise ValueError("Garden U250 runtime config changed")
+    current["target_config"]["default_hw_config"] = HWDB_KEY
+    current["autocounter"]["read_rate"] = AUTOCOUNTER_READ_RATE
+    plusargs = [x for x in current["target_config"]["plusarg_passthrough"].split()
+                if not x.startswith(("+max-cycles=", "+profile-interval="))]
+    plusargs.extend((f"+max-cycles={MAX_CYCLES}", "+profile-interval=10000"))
+    current["target_config"]["plusarg_passthrough"] = " ".join(plusargs)
+    current["workload"]["workload_name"] = workload_file.name
+    current["workload"]["terminate_on_completion"] = True
+    summary = {"variant": variant, "workload": workload, "elf_sha256": receipt["elf_sha256"],
+               "program_sha256": receipt["program_sha256"],
+               "bit_sha256": package["files"]["bit"]["sha256"],
+               "plusargs_tail": plusargs[-2:], "autocounter_read_rate": AUTOCOUNTER_READ_RATE}
+    if not args.submit:
+        print(json.dumps({"preflight": "passed", **summary}))
+        return
+    busy = busy_atlas_jobs()
+    if busy:
+        raise SystemExit("refusing to rewrite shared runtime config while Atlas jobs are pending:\n"
+                         + "\n".join(busy))
+    workload_file.write_text(json.dumps({
+        "benchmark_name": workload, "common_bootbinary": elf.name,
+        "common_rootfs": None,
+        "common_simulation_outputs": ["uartlog", "AUTOCOUNTERFILE*.csv", "memory_stats*.csv"],
+    }, indent=2) + "\n")
+    config_file.write_text(yaml.safe_dump(current, sort_keys=False))
+    cmd = [
+        "firesim-queue", "runworkload-full", "--background", "--priority", "0",
+        "--project", "atlas-ee290-u250", "--chipyard", str(TASK_TMP / "build-source"),
+        "--workload", workload, "--bootbinary", elf.name, "--stage-from", str(elf),
+        "--hw-config", HWDB_KEY, "--hwdb-config-artifact", str(hwdb),
+        "--committed-file", str(elf), receipt["elf_sha256"],
+        "--committed-file", str(bit_tar), package["files"]["bitstream_tar"]["sha256"],
+        "--committed-file", str(drv_tar), package["files"]["driver_tar"]["sha256"],
+        "--consumed-slot", "sim_slot_0", f"{workload}0-{elf.name}",
+        "--hwdb-local-uri", "bitstream_tar", bit_tar.as_uri(), "firesim.tar.gz",
+        "--hwdb-local-uri", "driver_tar", drv_tar.as_uri(), "driver-bundle.tar.gz",
+        "--timeout", "900",
+    ]
+    env = {k: v for k, v in os.environ.items()
+           if k not in ("HOME", "USER", "LOGNAME", "SSH_AUTH_SOCK")}
+    print(json.dumps(summary))
+    subprocess.run(cmd, env=env, check=True)
+
+
+if __name__ == "__main__":
+    main()

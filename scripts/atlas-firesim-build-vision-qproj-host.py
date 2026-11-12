@@ -63,13 +63,15 @@ def main() -> None:
             p.error(f"output already exists: {path}")
     packet = json.loads(args.manifest.read_text())
     source_receipt = json.loads(args.host_source_receipt.read_text())
-    if (not packet.get("qualification_status", "").startswith("QUALIFIED")
+    status = packet.get("qualification_status", "")
+    if (not status.startswith(("QUALIFIED", "TWO_SEED_EXACT_NPU_MODEL")) or "PENDING" in status
             or packet.get("model_proof_scope", "").startswith("unprofiled")):
         raise ValueError("profiled vision packet lacks two-seed model qualification")
+    variant = packet["variants"][source_receipt["variant"]]
     if (source_receipt["packet_sha256"] != sha(args.manifest)
             or source_receipt["source_sha256"] != sha(args.host_source)
             or source_receipt["assembly_sha256"] != sha(args.host_assembly)
-            or source_receipt["program_sha256"] != packet["compiler_program_sha256"]):
+            or source_receipt["program_sha256"] != variant["program_sha256"]):
         raise ValueError("vision host source or packet changed")
     revision = run(["git", "-C", str(args.ide_source), "rev-parse", "HEAD"]).strip()
     if revision != IDE_REVISION:
@@ -122,6 +124,8 @@ def main() -> None:
     receipt = {
         "schema": "atlas.firesim.vision_qproj_host_elf.v1",
         "packet_sha256": sha(args.manifest),
+        "variant": source_receipt["variant"],
+        "program_sha256": source_receipt["program_sha256"],
         "host_source_receipt_sha256": sha(args.host_source_receipt),
         "ide_revision": revision,
         "ide_glossy_linker_sha256": sha(args.ide_source / "glossy/glossy.ld"),

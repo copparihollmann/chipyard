@@ -18,6 +18,33 @@ from pathlib import Path
 
 
 SCHEMA = "atlas.vision_qproj_profiled_firesim_handoff.v1"
+QUALIFIED_STATUSES = ("QUALIFIED", "TWO_SEED_EXACT_NPU_MODEL")
+SYSTEM_BOUNDARY = "inputs_and_weights_ready_in_dram_to_outputs_ready_in_dram"
+# Rocket-ISA host core and Atlas share the single 500 MHz FireSim target clock
+# (FireSim-generated.const.h has one ClockInfo, clock_500.0MHz, ratio 1/1).
+TARGET_CLOCK_HZ = 500_000_000
+# Warm-window completion deadline on the host core mcycle (target cycles).
+POLL_DEADLINE_CYCLES = 1_500_000_000
+
+
+def packet_qualified(packet: dict) -> bool:
+    status = packet.get("qualification_status", "")
+    return (status.startswith(QUALIFIED_STATUSES) and "PENDING" not in status
+            and not packet.get("model_proof_scope", "").startswith("unprofiled"))
+
+
+def select_variant(packet: dict, variant: str) -> dict:
+    variants = packet.get("variants", {})
+    if variant not in variants:
+        raise ValueError(f"packet has no variant {variant!r}; choose from {sorted(variants)}")
+    row = variants[variant]
+    if any(len(seed.get("sha256", "")) != 64 for seed in row["model_two_seed_receipts"].values()) \
+            or len(row["model_two_seed_receipts"]) < 2:
+        raise ValueError("variant lacks two exact model seed receipts")
+    cycles = {seed["cycles"] for seed in row["model_two_seed_receipts"].values()}
+    if len(cycles) != 1:
+        raise ValueError("variant model seeds disagree on cycles")
+    return row
 
 
 def sha(path: Path) -> str:
@@ -54,6 +81,8 @@ def fill(section: str, symbol: str, size: int, value: int) -> str:
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--manifest", type=Path, required=True)
+    p.add_argument("--variant", required=True,
+                   help="packet variants key, e.g. ordered, resident-a, resident-a-exp-hoist")
     p.add_argument("--out-c", type=Path, required=True)
     p.add_argument("--out-s", type=Path, required=True)
     p.add_argument("--out-receipt", type=Path, required=True)
@@ -63,17 +92,20 @@ def main() -> None:
             p.error(f"output already exists: {path}")
     packet = json.loads(args.manifest.read_text())
     if (packet.get("schema") != SCHEMA or packet.get("shape_mnk") != [1024, 768, 768]
-            or packet.get("compiler_pipeline") !=
-            "registered --atlas-compile=profile-kernel-cycles=true from immutable native semantic application virtual IR"
+            or not packet.get("compiler_pipeline", "").startswith(
+                "registered --atlas-compile=profile-kernel-cycles=true")
             or packet.get("profile_markers", [{}])[0].get("csr_address") != 0xC00
             or len([m for m in packet.get("profile_markers", [])
                     if m.get("csr_address") == 0xC00]) != 2):
         raise ValueError("vision packet or C00 marker contract changed")
-    if packet.get("compiler_program_bytes", 0) > 65536:
+    if not packet_qualified(packet):
+        raise ValueError("vision packet lacks two-seed model qualification (PENDING refused)")
+    variant = select_variant(packet, args.variant)
+    if variant["program_bytes"] > 65536:
         raise ValueError("program exceeds 64KiB IMEM")
     folder = args.manifest.parent
-    prog = verified_blob(folder, packet["program"], packet["compiler_program_bytes"],
-                         packet["compiler_program_sha256"])
+    prog = verified_blob(folder, variant["program"], variant["program_bytes"],
+                         variant["program_sha256"])
     windows = packet["dram_windows"]
     if len(windows) != 4 or any(w["role"] != "input" for w in windows):
         raise ValueError("expected four vision DRAM input windows")
@@ -157,19 +189,21 @@ static int fail(uint32_t code,uint32_t index) { begin('F');h32(code);h32(index);
   wr(CTRL+0x10u,0u);wr(CTRL+0x14u,0u);wr(CTRL+0x04u,0u);
   __asm__ volatile("fence iorw,iorw" ::: "memory");
   uint64_t start=cycle();
-  for (uint32_t j=0;j<{packet['compiler_program_bytes']//4}u;++j) wr(IMEM+4u*j,vision_program[j]);
+  for (uint32_t j=0;j<{variant['program_bytes']//4}u;++j) wr(IMEM+4u*j,vision_program[j]);
   __asm__ volatile("fence iorw,iorw" ::: "memory");
   wr(CTRL+0x18u,1u);
-  uint32_t polls;
-  for (polls=0;polls<5000000u;++polls) {{
+  uint64_t end;
+  for (;;) {{
     status=rd(CTRL+0x08u);
+    end=cycle();
     if (status==5u) break;
     if (status!=0u && status!=1u) return fail(5u,status);
+    if (end-start>{POLL_DEADLINE_CYCLES}ull) return fail(6u,status);
   }}
-  if (polls==5000000u) return fail(6u,status);
-  uint64_t end=cycle();
+  __asm__ volatile("fence iorw,iorw" ::: "memory");
   if (rd(CTRL+0x18u)!=0u) return fail(7u,rd(CTRL+0x18u));
   uint32_t dbg1=rd(CTRL+0x14u), instret=rd(CTRL+0x04u);
+  __asm__ volatile("fence iorw,iorw" ::: "memory");
   if (!dbg1 || !instret || end<=start) return fail(8u,dbg1);
   for (uint32_t j=0;j<{expected['bytes']//4}u;++j)
     if (vision_output[j]!=vision_expected[j]) return fail(9u,j);
@@ -185,7 +219,12 @@ static int fail(uint32_t code,uint32_t index) { begin('F');h32(code);h32(index);
         "schema": "atlas.firesim.vision_qproj_host_source.v1",
         "packet_sha256": sha(args.manifest),
         "qualification_status": packet["qualification_status"],
-        "program_sha256": packet["compiler_program_sha256"],
+        "variant": args.variant,
+        "program_sha256": variant["program_sha256"],
+        "program_bytes": variant["program_bytes"],
+        "generated_atlas_dma": variant["generated_atlas_dma"],
+        "model_cycles": next(iter(variant["model_two_seed_receipts"].values()))["cycles"],
+        "source_valid_macs": packet["source_valid_macs"],
         "source_quantization_id": packet["source_quantization_id"],
         "source_sha256": sha(args.out_c),
         "assembly_sha256": sha(args.out_s),
@@ -194,8 +233,11 @@ static int fail(uint32_t code,uint32_t index) { begin('F');h32(code);h32(index);
         "output_address": expected["address"],
         "output_bytes": expected["bytes"],
         "output_sha256": expected["sha256"],
-        "system_window_boundary": "warm_inputs_and_weights_ready_in_dram_to_outputs_ready_in_dram",
-        "system_window_clock_id": "rocket_mcycle",
+        "system_window_boundary": SYSTEM_BOUNDARY,
+        "system_window_clock_id": "chiptop0_host_core_mcycle",
+        "system_window_clock_hz": TARGET_CLOCK_HZ,
+        "atlas_clock_hz": TARGET_CLOCK_HZ,
+        "poll_deadline_cycles": POLL_DEADLINE_CYCLES,
         "system_window_includes": "per_invocation_imem_load_host_dispatch_and_atlas_dma",
         "validation_outside_system_window": True,
         "cache_coherence_strategy": "FESVR_PT_LOAD_before_Rocket; no CPU operand/output reads before Atlas DMA; postrun readback only",
