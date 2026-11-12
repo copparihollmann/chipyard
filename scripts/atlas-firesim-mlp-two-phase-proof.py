@@ -7,6 +7,7 @@ import argparse
 import csv
 import hashlib
 import json
+import re
 from pathlib import Path
 
 
@@ -140,8 +141,12 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--task-root", required=True, type=Path)
     parser.add_argument("--manifest", required=True, type=Path)
+    parser.add_argument("--run-name", default="run-mlp-two-phase")
+    parser.add_argument("--variant", default="interleaved", choices=("interleaved", "prefetch"))
     parser.add_argument("--out", required=True, type=Path)
     args = parser.parse_args()
+    if not re.fullmatch(r"[a-z0-9-]+", args.run_name):
+        raise ValueError("Unsafe metasim run name")
     manifest, phases, staged_bytes = validate_package(args.manifest)
     tmp = args.task_root / ".tmp"
     timing_path = tmp / "ddr3-16g-4r-500mhz.plusargs"
@@ -157,7 +162,7 @@ def main() -> None:
                 "fased_header": sha(header), "ddr3_plusargs": timing_sha}
     runs = {}
     for mode in ("candidate", "clean"):
-        run = tmp / f"run-mlp-two-phase-{mode}"
+        run = tmp / f"{args.run_name}-{mode}"
         log_path = run / "sim.log"
         log = log_path.read_text(errors="replace")
         if "+mm_useHardwareDefaultRuntimeSettings_0" not in log or "Commencing simulation." not in log:
@@ -175,7 +180,7 @@ def main() -> None:
         evidence[f"{mode}_fased"] = sha(fased_path)
     if runs["candidate"] != {**runs["clean"], "host_exit_observed": runs["candidate"]["host_exit_observed"]}:
         raise ValueError("Clean/profiled output, counters, or FASED traffic differ")
-    auto_path = tmp / "run-mlp-two-phase-candidate/atlas-auto-0.csv"
+    auto_path = tmp / f"{args.run_name}-candidate/atlas-auto-0.csv"
     measured_phases, roi_sampling = auto_phases(auto_path, phases)
     evidence["autocounter"] = sha(auto_path)
     for i, phase in enumerate(phases):
@@ -190,7 +195,7 @@ def main() -> None:
         "schema": "atlas.firesim.mlp_two_phase_proof.v1",
         "qualification_status": "output_and_roi_qualified",
         "workload_scope": "diagnostic",
-        "configuration_id": "ee290-pinned-firesim-metasim-mlp-prefix2",
+        "configuration_id": f"ee290-pinned-firesim-metasim-mlp-prefix2-{args.variant}",
         "memory_scenario": "firesim_ddr3",
         "memory_path_id": f"chiptop0_serialtl_chiptop1_axi_fased_ddr3_sg093_500mhz_{timing_sha[:12]}",
         "window_id": "atlas.dbg1_c00_delta32.v1_per_phase",
