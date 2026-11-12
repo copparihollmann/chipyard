@@ -74,7 +74,9 @@ def main() -> None:
         qualifier = "volatile " if name == "output_prefill" else "volatile const "
         sections.append(array(name, blobs[name],
                               f'__attribute__((used, section(".dram_{name}"), aligned(32))) {qualifier}'))
-    reference = array("expected_output", expected_path.read_bytes(), "static const ")
+    reference = "".join(array(f"expected_{name}", blobs[name], "static const ")
+                        for name, _, _ in expected_layout[:4])
+    reference += array("expected_output", expected_path.read_bytes(), "static const ")
     program = array("program_image", program_path.read_bytes(), "static const ")
     source = """#include <stdint.h>
 #include <stdio.h>
@@ -130,6 +132,14 @@ int main(void) {
   asm volatile("fence iorw,iorw" ::: "memory");
   for (unsigned i = 0; i < 512; ++i)
     if (output_prefill[i] != expected_output[i]) return fail("dram_output", i);
+  for (unsigned i = 0; i < 512; ++i)
+    if (activation_panel_0[i] != expected_activation_panel_0[i]) return fail("act0_input", i);
+  for (unsigned i = 0; i < 256; ++i)
+    if (weight_panel_0[i] != expected_weight_panel_0[i]) return fail("weight0_input", i);
+  for (unsigned i = 0; i < 512; ++i)
+    if (activation_panel_1[i] != expected_activation_panel_1[i]) return fail("act1_input", i);
+  for (unsigned i = 0; i < 256; ++i)
+    if (weight_panel_1[i] != expected_weight_panel_1[i]) return fail("weight1_input", i);
   uart_begin(instret == 105u ? 'K' : 'X');
   uart_hex32(dbg1); uart_hex32(instret); uart_tx('\\n');
   printf("ATLAS_K64_DRAM_OK DBG1=%u INSTRET=%u\\n", dbg1, instret);
