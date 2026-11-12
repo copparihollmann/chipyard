@@ -226,6 +226,39 @@ class FireSimEE290TetheredConfig extends Config(
     new WithDefaultFireSimBridges ++
     new chipyard.EE290BringupHostConfig)))
 
+/**
+  * FireSim harness for the upstream Atlas designers' RTL simulation system,
+  * `chipyard.EE290SimConfig` (atlas-npu baremetal README: VCS
+  * `CONFIG=EE290SimConfig LOADMEM=1`): Atlas tile, Tacit trace encoder and
+  * sinks, Shuttle+Saturn, 256-bit SBUS, broadcast coherence, 64 B blocks and
+  * EE290BaseConfig's direct AXI4 memory port. Only harness-level fragments are
+  * added; the target subsystem is EE290SimConfig unchanged except that
+  * TileLink assertion monitors are removed:
+  *
+  *  - WithFireSimHarnessClockBridgeInstantiator: FireSim clock bridge replaces
+  *    the unsynthesizable ClockSourceAtFreqMHz harness clocks (500 MHz kept).
+  *  - WithDefaultFireSimBridges: binds the existing ports to host bridges -
+  *    AXI4 memory port -> FASED (DDR3 per PLATFORM_CONFIG), SerialTL client ->
+  *    TSI bridge (FESVR loading, the LOADMEM equivalent via loadmem), UART ->
+  *    UART bridge, plus I/O cell models. Binders for absent ports (NIC, block
+  *    device, TracerV, DMI) do not match and add nothing.
+  *  - WithTiedOffJTAG: EE290BaseConfig keeps AbstractConfig's JTAG DTM; the
+  *    simulation-only DPI SimJTAG must not enter FPGA synthesis.
+  *  - WithoutTLMonitors: assertion-only monitors whose 16K-source literals
+  *    exceed Verilator's width limit after Golden Gate (same as the tethered
+  *    image); no TileLink datapath changes.
+  *
+  * Not applied (WithFireSimConfigTweaks would change the target): bus
+  * frequencies (all stay 500 MHz), SerialTL width, UART FIFO/baud, NoDebug,
+  * clock-gating removal, clock tap, ExtMemSize, block device, TraceIO.
+  */
+class FireSimEE290SimConfig extends Config(
+  new WithFireSimHarnessClockBridgeInstantiator ++
+  new WithoutTLMonitors ++
+  new chipyard.harness.WithTiedOffJTAG ++
+  new WithDefaultFireSimBridges ++
+  new chipyard.EE290SimConfig)
+
 class FireSimRocket1GiBDRAMConfig extends Config(
   new freechips.rocketchip.subsystem.WithExtMemSize((1 << 30) * 1L) ++
   new FireSimRocketConfig)

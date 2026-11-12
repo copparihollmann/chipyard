@@ -37,7 +37,53 @@ def and_all(terms: list[str]) -> str:
     return expr
 
 
-def build_observer(dma_events: bool = False) -> tuple[str, list[tuple[str, str]]]:
+def build_run_bank() -> tuple[list[str], list[tuple[str, str]]]:
+    """Passive counters gated only by Atlas execution, not by the C00 ROI.
+
+    The C00 ROI register clears whenever Atlas halts, so a whole application
+    of many unprofiled launches never opens it. These events accumulate over
+    every launch: run cycles, launch starts, the eight MXU0/MXU1/VPU busy
+    combinations while running, and every Atlas DMA A/D handshake (32-byte
+    beats) whether or not Atlas is executing. They only read existing signals.
+    """
+    lines = [
+        "    reg atlas_run_prev : UInt<1>, clock with :",
+        '      reset => (reset, UInt<1>("h0"))',
+        "    atlas_run_prev <= csrfile.io.execRun",
+        "    node atlas_run_cycles_ev = csrfile.io.execRun",
+        "    node atlas_run_starts_ev = and(csrfile.io.execRun, not(atlas_run_prev))",
+    ]
+    events = [("atlas_run_cycles_ev", "atlas_run_cycles"), ("atlas_run_starts_ev", "atlas_run_starts")]
+    busy = ("mxu0.io.computeBusy", "mxu1.io.computeBusy", "vpu.io.busy")
+    for bin_id in range(8):
+        terms = ["csrfile.io.execRun"] + [
+            f'eq({sig}, UInt<1>("h{(bin_id >> bit) & 1}"))' for bit, sig in enumerate(busy)]
+        lines.append(f"    node atlas_run_bin_{bin_id}_ev = {and_all(terms)}")
+        events.append((f"atlas_run_bin_{bin_id}_ev", f"atlas_run_bin_{bin_id}"))
+    lines += [
+        "    node atlas_all_dma_a_fire = and(io.dmaTL.a.valid, io.dmaTL.a.ready)",
+        "    node atlas_all_dma_d_fire = and(io.dmaTL.d.valid, io.dmaTL.d.ready)",
+        'node atlas_all_dma_get32_ev = and(atlas_all_dma_a_fire, eq(io.dmaTL.a.bits.opcode, UInt<3>("h4")))',
+        'node atlas_all_dma_put32_ev = and(atlas_all_dma_a_fire, eq(io.dmaTL.a.bits.opcode, UInt<3>("h0")))',
+        'node atlas_all_dma_d_data_ev = and(atlas_all_dma_d_fire, eq(io.dmaTL.d.bits.opcode, UInt<3>("h1")))',
+        'node atlas_all_dma_d_ack_ev = and(atlas_all_dma_d_fire, eq(io.dmaTL.d.bits.opcode, UInt<3>("h0")))',
+        "node atlas_all_dma_err_ev = or(and(atlas_all_dma_a_fire, or(or(neq(io.dmaTL.a.bits.size, "
+        'UInt<4>("h5")), neq(bits(io.dmaTL.a.bits.address, 4, 0), UInt<5>("h0"))), and(neq('
+        'io.dmaTL.a.bits.opcode, UInt<3>("h4")), neq(io.dmaTL.a.bits.opcode, UInt<3>("h0"))))), '
+        "and(atlas_all_dma_d_fire, or(io.dmaTL.d.bits.denied, io.dmaTL.d.bits.corrupt)))",
+        "node atlas_all_dma_command_ev = dma.io.command.valid",
+    ]
+    lines = [l if l.startswith("    ") else "    " + l for l in lines]
+    events += [("atlas_all_dma_get32_ev", "atlas_all_dma_get32"),
+               ("atlas_all_dma_put32_ev", "atlas_all_dma_put32"),
+               ("atlas_all_dma_d_data_ev", "atlas_all_dma_d_access_ack_data"),
+               ("atlas_all_dma_d_ack_ev", "atlas_all_dma_d_access_ack"),
+               ("atlas_all_dma_err_ev", "atlas_all_dma_errors"),
+               ("atlas_all_dma_command_ev", "atlas_all_dma_command")]
+    return lines, events
+
+
+def build_observer(dma_events: bool = False, run_bank: bool = False) -> tuple[str, list[tuple[str, str]]]:
     lines = [
         "    reg atlas_profile_active : UInt<1>, clock with :",
         '      reset => (reset, UInt<1>("h0"))',
@@ -112,11 +158,16 @@ def build_observer(dma_events: bool = False) -> tuple[str, list[tuple[str, str]]
         node = "atlas_profile_dma_command"
         lines.append(f"    node {node} = and(atlas_profile_active, dma.io.command.valid)")
         events.append((node, "atlas_dma_command"))
+    if run_bank:
+        extra_lines, extra_events = build_run_bank()
+        lines += extra_lines
+        events += extra_events
     return "\n".join(lines) + "\n", events
 
 
 def instrument(firrtl: str, annotations: list[dict], clean: bool = False,
-               dma_events: bool = False) -> tuple[str, list[dict], dict]:
+               dma_events: bool = False, run_bank: bool = False,
+               topology: str = "tethered") -> tuple[str, list[dict], dict]:
     if firrtl.count(MODULE_START) != 1:
         raise ValueError("Expected one AtlasCore module")
     start = firrtl.index(MODULE_START)
@@ -137,10 +188,14 @@ def instrument(firrtl: str, annotations: list[dict], clean: bool = False,
             raise ValueError(f"Missing pinned AtlasCore structure: {required.strip()}")
     if "atlas_profile_active" in module:
         raise ValueError("FIRRTL is already instrumented")
-    if dma_events and ("inst dma of DmaEngine" not in module or "dmaTL : { a :" not in module):
+    if (dma_events or run_bank) and ("inst dma of DmaEngine" not in module or "dmaTL : { a :" not in module):
         raise ValueError("Pinned Atlas DMA TileLink interface is absent")
-    if firrtl.count("  module ChipTop :") != 1 or firrtl.count("  module ChipTop_1 :") != 1:
+    if topology == "tethered" and (firrtl.count("  module ChipTop :") != 1
+                                   or firrtl.count("  module ChipTop_1 :") != 1):
         raise ValueError("Expected taped-out ChipTop0 and bringup-host ChipTop1")
+    if topology == "direct" and (firrtl.count("  module ChipTop :") != 1
+                                 or "  module ChipTop_1 :" in firrtl):
+        raise ValueError("Expected a single EE290SimConfig ChipTop")
     if "  module SerialRAM :" in firrtl:
         raise ValueError("Untimed SerialRAM is present in the target")
 
@@ -150,7 +205,7 @@ def instrument(firrtl: str, annotations: list[dict], clean: bool = False,
         and a.get("widgetClass") == "midas.models.FASEDMemoryTimingModel"
     ]
     if len(fased) != 1:
-        raise ValueError(f"Expected one host-side FASED bridge, found {len(fased)}")
+        raise ValueError(f"Expected one FASED bridge, found {len(fased)}")
     if "~FireSim|FASEDBridge" != fased[0].get("target"):
         raise ValueError("Unexpected FASED bridge target")
 
@@ -165,7 +220,7 @@ def instrument(firrtl: str, annotations: list[dict], clean: bool = False,
             "traffic_reaches_bridge": False,
         }
 
-    observer, events = build_observer(dma_events=dma_events)
+    observer, events = build_observer(dma_events=dma_events, run_bank=run_bank)
     if module.count(INSERT_AFTER) != 1:
         raise ValueError("AtlasCore observer insertion point is not unique")
     module = module.replace(INSERT_AFTER, INSERT_AFTER + observer)
@@ -180,7 +235,9 @@ def instrument(firrtl: str, annotations: list[dict], clean: bool = False,
             "clock": "~FireSim|AtlasCore>clock",
             "reset": "~FireSim|AtlasCore>reset",
             "label": label,
-            "description": "Atlas compiler-profile C00-to-C00 ROI",
+            "description": ("Atlas run bank: execution-gated or ungated DMA"
+                            if label.startswith(("atlas_run_", "atlas_all_"))
+                            else "Atlas compiler-profile C00-to-C00 ROI"),
             "opType": ACCUMULATE,
             "coverGenerated": False,
         })
@@ -198,6 +255,11 @@ def instrument(firrtl: str, annotations: list[dict], clean: bool = False,
             "window": "first to second compiler C00 read, raw extra idle tail removed only from ROI bin0",
             "request_bytes": "32 * accepted A Get/PutFull beats; useful payload may be lower",
         } if dma_events else None),
+        "run_bank": ({
+            "gating": "csrfile.io.execRun for run cycles/starts/bins; DMA A/D handshakes ungated",
+            "purpose": "accumulate across every Atlas launch for unprofiled whole-application runs",
+        } if run_bank else None),
+        "topology": topology,
         "removed_upstream_cover_counters": len(annotations) - len(kept) + len(events),
         "fased_bridge_present": True,
         "traffic_reaches_bridge": False,
@@ -214,6 +276,9 @@ def main() -> None:
     parser.add_argument("--manifest-out", type=Path, required=True)
     parser.add_argument("--clean", action="store_true", help="Strip upstream cover counters without adding Atlas observers")
     parser.add_argument("--dma-events", action="store_true", help="Add passive 32-byte Atlas DMA A/D ROI handshake events")
+    parser.add_argument("--run-bank", action="store_true",
+                        help="Add execution-gated busy bins and ungated DMA handshake counters")
+    parser.add_argument("--topology", choices=("tethered", "direct"), default="tethered")
     args = parser.parse_args()
     for source, dest in (
         (args.firrtl_in, args.firrtl_out),
@@ -225,7 +290,7 @@ def main() -> None:
     annotations_raw = args.annotations_in.read_bytes()
     output_firrtl, output_annotations, metadata = instrument(
         firrtl_raw.decode("utf-8"), json.loads(annotations_raw), clean=args.clean,
-        dma_events=args.dma_events
+        dma_events=args.dma_events, run_bank=args.run_bank, topology=args.topology
     )
     firrtl_bytes = output_firrtl.encode("utf-8")
     annotation_bytes = (json.dumps(output_annotations, indent=2) + "\n").encode()
