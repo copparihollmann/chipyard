@@ -37,7 +37,7 @@ def and_all(terms: list[str]) -> str:
     return expr
 
 
-def build_observer() -> tuple[str, list[tuple[str, str]]]:
+def build_observer(dma_events: bool = False) -> tuple[str, list[tuple[str, str]]]:
     lines = [
         "    reg atlas_profile_active : UInt<1>, clock with :",
         '      reset => (reset, UInt<1>("h0"))',
@@ -77,10 +77,46 @@ def build_observer() -> tuple[str, list[tuple[str, str]]]:
         node = f"atlas_profile_{name}"
         lines.append(f"    node {node} = and(atlas_profile_active, {signal})")
         events.append((node, f"atlas_{name}"))
+    if dma_events:
+        # Native Atlas DMA TileLink uses one 32-byte A beat per request.
+        # Count accepted requests and responses within the same C00 ROI as
+        # the compute histogram; bad size/address/opcode/response flags are
+        # separate fail-closed diagnostic events.
+        lines.extend([
+            "    node atlas_profile_dma_a_fire = " + and_all([
+                "atlas_profile_active", "io.dmaTL.a.valid", "io.dmaTL.a.ready"]),
+            "    node atlas_profile_dma_d_fire = " + and_all([
+                "atlas_profile_active", "io.dmaTL.d.valid", "io.dmaTL.d.ready"]),
+        ])
+        for name, expression in (
+            ("dma_a_get32", 'eq(io.dmaTL.a.bits.opcode, UInt<3>("h4"))'),
+            ("dma_a_put32", 'eq(io.dmaTL.a.bits.opcode, UInt<3>("h0"))'),
+            ("dma_a_bad_size", 'neq(io.dmaTL.a.bits.size, UInt<4>("h5"))'),
+            ("dma_a_bad_align", 'neq(bits(io.dmaTL.a.bits.address, 4, 0), UInt<5>("h0"))'),
+            ("dma_a_other_opcode", and_all([
+                'neq(io.dmaTL.a.bits.opcode, UInt<3>("h4"))',
+                'neq(io.dmaTL.a.bits.opcode, UInt<3>("h0"))'])),
+        ):
+            node = f"atlas_profile_{name}"
+            lines.append(f"    node {node} = and(atlas_profile_dma_a_fire, {expression})")
+            events.append((node, f"atlas_{name}"))
+        for name, expression in (
+            ("dma_d_access_ack_data", 'eq(io.dmaTL.d.bits.opcode, UInt<3>("h1"))'),
+            ("dma_d_access_ack", 'eq(io.dmaTL.d.bits.opcode, UInt<3>("h0"))'),
+            ("dma_d_denied", "io.dmaTL.d.bits.denied"),
+            ("dma_d_corrupt", "io.dmaTL.d.bits.corrupt"),
+        ):
+            node = f"atlas_profile_{name}"
+            lines.append(f"    node {node} = and(atlas_profile_dma_d_fire, {expression})")
+            events.append((node, f"atlas_{name}"))
+        node = "atlas_profile_dma_command"
+        lines.append(f"    node {node} = and(atlas_profile_active, dma.io.command.valid)")
+        events.append((node, "atlas_dma_command"))
     return "\n".join(lines) + "\n", events
 
 
-def instrument(firrtl: str, annotations: list[dict], clean: bool = False) -> tuple[str, list[dict], dict]:
+def instrument(firrtl: str, annotations: list[dict], clean: bool = False,
+               dma_events: bool = False) -> tuple[str, list[dict], dict]:
     if firrtl.count(MODULE_START) != 1:
         raise ValueError("Expected one AtlasCore module")
     start = firrtl.index(MODULE_START)
@@ -101,6 +137,8 @@ def instrument(firrtl: str, annotations: list[dict], clean: bool = False) -> tup
             raise ValueError(f"Missing pinned AtlasCore structure: {required.strip()}")
     if "atlas_profile_active" in module:
         raise ValueError("FIRRTL is already instrumented")
+    if dma_events and ("inst dma of DmaEngine" not in module or "dmaTL : { a :" not in module):
+        raise ValueError("Pinned Atlas DMA TileLink interface is absent")
     if firrtl.count("  module ChipTop :") != 1 or firrtl.count("  module ChipTop_1 :") != 1:
         raise ValueError("Expected taped-out ChipTop0 and bringup-host ChipTop1")
     if "  module SerialRAM :" in firrtl:
@@ -127,7 +165,7 @@ def instrument(firrtl: str, annotations: list[dict], clean: bool = False) -> tup
             "traffic_reaches_bridge": False,
         }
 
-    observer, events = build_observer()
+    observer, events = build_observer(dma_events=dma_events)
     if module.count(INSERT_AFTER) != 1:
         raise ValueError("AtlasCore observer insertion point is not unique")
     module = module.replace(INSERT_AFTER, INSERT_AFTER + observer)
@@ -153,6 +191,13 @@ def instrument(firrtl: str, annotations: list[dict], clean: bool = False) -> tup
         "boundary_correction": "exclude_one_idle_tail_C00_cycle_from_bin0",
         "bin_bits": {"0": "MXU0 computeBusy", "1": "MXU1 computeBusy", "2": "VPU busy"},
         "event_labels": [label for _, label in events],
+        "dma_event_semantics": ({
+            "a_beat_bytes": 32,
+            "a_get_opcode": 4, "a_put_full_opcode": 0,
+            "d_access_ack_data_opcode": 1, "d_access_ack_opcode": 0,
+            "window": "first to second compiler C00 read, raw extra idle tail removed only from ROI bin0",
+            "request_bytes": "32 * accepted A Get/PutFull beats; useful payload may be lower",
+        } if dma_events else None),
         "removed_upstream_cover_counters": len(annotations) - len(kept) + len(events),
         "fased_bridge_present": True,
         "traffic_reaches_bridge": False,
@@ -168,6 +213,7 @@ def main() -> None:
     parser.add_argument("--annotations-out", type=Path, required=True)
     parser.add_argument("--manifest-out", type=Path, required=True)
     parser.add_argument("--clean", action="store_true", help="Strip upstream cover counters without adding Atlas observers")
+    parser.add_argument("--dma-events", action="store_true", help="Add passive 32-byte Atlas DMA A/D ROI handshake events")
     args = parser.parse_args()
     for source, dest in (
         (args.firrtl_in, args.firrtl_out),
@@ -178,7 +224,8 @@ def main() -> None:
     firrtl_raw = args.firrtl_in.read_bytes()
     annotations_raw = args.annotations_in.read_bytes()
     output_firrtl, output_annotations, metadata = instrument(
-        firrtl_raw.decode("utf-8"), json.loads(annotations_raw), clean=args.clean
+        firrtl_raw.decode("utf-8"), json.loads(annotations_raw), clean=args.clean,
+        dma_events=args.dma_events
     )
     firrtl_bytes = output_firrtl.encode("utf-8")
     annotation_bytes = (json.dumps(output_annotations, indent=2) + "\n").encode()
