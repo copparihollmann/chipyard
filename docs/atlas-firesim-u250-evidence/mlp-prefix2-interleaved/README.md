@@ -25,3 +25,6 @@ configured DDR3 route is active but do not measure DDR3 streaming by this
 resident MLP kernel. Rocket host staging cycles are recorded separately and
 are not board transfer latency or full-layer inference latency. These are
 Verilator Golden Gate metasim results, not U250 bitstream measurements.
+Both simulators were stopped after the complete validated UART record because
+the subsequent host HTIF exit did not finish; their recorded exit 137 is a
+post-measurement termination, not an Atlas kernel failure.

@@ -22,3 +22,6 @@ cycles are specific to the tethered SerialTL/FASED path and cannot be equated
 to the npu-model direct-AXI 3,190-cycle curve. This probe qualifies topology,
 not SmolVLA performance. The proof ran in software metasim; U250 bitstreams
 are a separate gate.
+The two simulator processes were stopped after complete validated UART output
+because the following host HTIF exit stalled. Exit 137 records this
+post-measurement termination.
