@@ -140,6 +140,8 @@ def main() -> None:
     staging_bytes = len((directory / manifest["program_file"]).read_bytes())
     staging_bytes += sum(region["word_count"] * 4 for region in manifest["input_regions"])
     staging_bytes += output["word_count"] * 4  # output prefill before execution
+    input_bytes = b"".join((directory / region["file"]).read_bytes()
+                           for region in manifest["input_regions"])
     result = {
         "schema": "atlas.firesim.sparse_resident_proof.v1",
         "qualification_status": "output_and_roi_qualified",
@@ -148,12 +150,16 @@ def main() -> None:
         "memory_path_id": f"chiptop0_serialtl_chiptop1_axi_fased_ddr3_sg093_500mhz_{timing_sha[:12]}",
         "window_id": "atlas.dbg1_c00_delta32.v1",
         "quantization_id": manifest["quantization_id"],
+        "source_model_receipt_sha256": manifest["model_receipt_sha256"],
         "program_sha256": manifest["program_sha256"],
+        "input_sha256": hashlib.sha256(input_bytes).hexdigest(),
         "output_sha256": output["sha256"],
         "output_validated": True,
         "output_validated_words": output["word_count"],
         "target_cycles": corrected_cycles,
         "instret": runs["candidate"]["instret"],
+        "imem_bytes": manifest["program_imem_words"] * 4,
+        "vmem_capacity_bytes": 1 << 20,
         "simulated_target_clock_hz": 500_000_000,
         "occupancy": {"bins": corrected_bins, "raw_bins": raw_bins,
                       "raw_roi_cycles": events["roi_cycles"],
@@ -165,6 +171,7 @@ def main() -> None:
                          "sample_period_target_cycles": 1000,
                          "includes_boot_and_elf_preload": True},
         "atlas_dma_bytes": 0,
+        "atlas_dram_bytes": 0,
         "runs": runs,
         "ddr3_timing_sha256": timing_sha,
         "latency_histogram_available": False,
