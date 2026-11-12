@@ -54,7 +54,9 @@ in the new image. Attribute MXU0/MXU1/VPU busy and their overlap to this
 window.
 
 For DRAM performance, also require the 25-event observer to show nonzero
-Atlas DMA A/D handshakes in the same ROI. Its 32-byte TileLink Get/Put beat
+Atlas DMA A/D handshakes in the same ROI. The first 25-event hardware control
+adds `+profile-interval=10000` to sample FASED whole-host transactions. Its
+32-byte TileLink Get/Put beat
 counts must agree with the compiler's DMA commands and expected useful
 payload, with bad-size/alignment, denied and corrupt counts at zero. FASED
 DDR3 read/write transactions establish that the path reaches timed memory;
