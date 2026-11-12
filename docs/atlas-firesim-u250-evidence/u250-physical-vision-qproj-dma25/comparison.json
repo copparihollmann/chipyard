@@ -1,8 +1,6 @@
 {
-  "schema": "atlas.firesim.u250_vision_qproj_dma25_comparison.v1",
+  "schema": "atlas.firesim.u250_vision_qproj_dma25_comparison.v2",
   "bitstream_sha256": "523f568fd1012359582d102e9093b44c8499d95d6a995878cd7788a42dda580d",
-  "same_image_same_inputs_outputs": true,
-  "same_program": false,
   "boundary": "inputs_and_weights_ready_in_dram_to_outputs_ready_in_dram",
   "clock_hz": 500000000,
   "source_valid_macs": 603979776,
@@ -34,9 +32,7 @@
         0,
         0,
         0
-      ],
-      "fased_reads": 1370371,
-      "fased_writes": 49240
+      ]
     },
     {
       "variant": "resident-a",
@@ -65,9 +61,7 @@
         0,
         0,
         0
-      ],
-      "fased_reads": 805137,
-      "fased_writes": 49240
+      ]
     },
     {
       "variant": "resident-a-exp-hoist",
@@ -96,9 +90,7 @@
         0,
         0,
         0
-      ],
-      "fased_reads": 706961,
-      "fased_writes": 49240
+      ]
     },
     {
       "variant": "blocked-a-vmem-16",
@@ -127,27 +119,159 @@
         0,
         0,
         0
-      ],
-      "fased_reads": 154455,
-      "fased_writes": 49241
+      ]
+    },
+    {
+      "variant": "blocked-a-vmem-8",
+      "queue_job_id": 4104,
+      "receipt_sha256": "43403701b812e2c5271af1de5ec66e7e40d1a8f5fe69905a7486c4aa394c1519",
+      "program_sha256": "8b079368910962afbbeeb5dfd1fdfd9bd64f8faf69bc7e636268be38e3a4f830",
+      "packet_manifest_sha256": "95bdcbead5f26af2a8ed6d0afa572c486c9e5bc4ce0cd5f84a3633f4b3db4577",
+      "kernel_roi_cycles": 10714593,
+      "instret": 342462,
+      "warm_system_window_cycles": 10848285,
+      "host_overhead_cycles": 133692,
+      "useful_mxu1_mac_utilization_kernel_roi": 0.05504866120439666,
+      "useful_mxu1_mac_utilization_warm_window": 0.05437025299390641,
+      "rtl_mxu1_compute_busy_fraction_roi": 0.05848920252967145,
+      "observed_dma_load_bytes": 3149824,
+      "observed_dma_store_bytes": 1574912,
+      "observed_dma_bytes_per_roi_cycle": 0.44096271318938574,
+      "npu_model_cycles": 5062744,
+      "physical_over_model_cycles": 2.1163608114492853,
+      "bins": [
+        9682208,
+        0,
+        626688,
+        0,
+        405697,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "variant": "blocked-a-vmem-8-factor-hoist",
+      "queue_job_id": 4105,
+      "receipt_sha256": "bf9cf60a7621523161c29f6109809116c3791cf1f284499ebf0c176054e57b21",
+      "program_sha256": "6b316a9a4c7113e8e0f1339334eb2e54f4069b02a4bf331271c4652ec6a00cf0",
+      "packet_manifest_sha256": "ce7edd38543dc3f6848ea5e249ea41ec3b131ae32151969a4b20df89c0d7a812",
+      "kernel_roi_cycles": 10248039,
+      "instret": 228392,
+      "warm_system_window_cycles": 10382726,
+      "host_overhead_cycles": 134687,
+      "useful_mxu1_mac_utilization_kernel_roi": 0.05755481609701134,
+      "useful_mxu1_mac_utilization_warm_window": 0.056808202393090215,
+      "rtl_mxu1_compute_busy_fraction_roi": 0.06115199210307455,
+      "observed_dma_load_bytes": 3149824,
+      "observed_dma_store_bytes": 1574912,
+      "observed_dma_bytes_per_roi_cycle": 0.4610380581104346,
+      "npu_model_cycles": 4601489,
+      "physical_over_model_cycles": 2.2271136582093316,
+      "bins": [
+        9471000,
+        0,
+        626688,
+        0,
+        150351,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "variant": "blocked-a-vmem-8-inline-stores",
+      "queue_job_id": 4106,
+      "receipt_sha256": "c5849e541ecacd2d25186043adade3728d8234e335d5ca90b0f5b424fdd125d2",
+      "program_sha256": "47eb756d48eb8b050237316c00314c4f80776cb575a8103521085e1846db6ed4",
+      "packet_manifest_sha256": "a2ee2a8151b89f1c83d11fc48d48d1d8c274ad2ff922b982de55cb4b68d8a767",
+      "kernel_roi_cycles": 9244159,
+      "instret": 166961,
+      "warm_system_window_cycles": 9376472,
+      "host_overhead_cycles": 132313,
+      "useful_mxu1_mac_utilization_kernel_roi": 0.06380504705728234,
+      "useful_mxu1_mac_utilization_warm_window": 0.0629046831260201,
+      "rtl_mxu1_compute_busy_fraction_roi": 0.06779286249836249,
+      "observed_dma_load_bytes": 3149824,
+      "observed_dma_store_bytes": 1574912,
+      "observed_dma_bytes_per_roi_cycle": 0.5111050123651053,
+      "npu_model_cycles": 3915651,
+      "physical_over_model_cycles": 2.3608230151257095,
+      "bins": [
+        8518960,
+        0,
+        624768,
+        0,
+        98511,
+        0,
+        1920,
+        0
+      ]
+    },
+    {
+      "variant": "blocked-a-vmem-16-inline-stores",
+      "queue_job_id": 4101,
+      "receipt_sha256": "1a873d531df6873b3f5e6f1237424a3f77983b53a256aecf59bcc27c09f6730e",
+      "program_sha256": "a7bcd38b3ca89baccb973745c1272cef60f0420a352f678bfc10300c5d5242a1",
+      "packet_manifest_sha256": "6de1526268207852ca7684ab9cc7733a8639f1c49d4f3b7d9a72db0ca3ec698c",
+      "kernel_roi_cycles": 6938672,
+      "instret": 153081,
+      "warm_system_window_cycles": 7182919,
+      "host_overhead_cycles": 244247,
+      "useful_mxu1_mac_utilization_kernel_roi": 0.08500531513811288,
+      "useful_mxu1_mac_utilization_warm_window": 0.0821148059723352,
+      "rtl_mxu1_compute_busy_fraction_roi": 0.09031814733424494,
+      "observed_dma_load_bytes": 1970176,
+      "observed_dma_store_bytes": 1574912,
+      "observed_dma_bytes_per_roi_cycle": 0.510917362861366,
+      "npu_model_cycles": 3081561,
+      "physical_over_model_cycles": 2.2516743948927185,
+      "bins": [
+        6213473,
+        0,
+        624768,
+        0,
+        98511,
+        0,
+        1920,
+        0
+      ]
     }
   ],
   "warm_window_speedup_vs_ordered": {
     "ordered": 1.0,
     "resident-a": 1.715033297456309,
     "resident-a-exp-hoist": 1.9731755886060047,
-    "blocked-a-vmem-16": 9.549021372661246
+    "blocked-a-vmem-16": 9.549021372661246,
+    "blocked-a-vmem-8": 7.735780448245967,
+    "blocked-a-vmem-8-factor-hoist": 8.082651030182246,
+    "blocked-a-vmem-8-inline-stores": 8.950056161848508,
+    "blocked-a-vmem-16-inline-stores": 11.683265675138477
   },
-  "warm_window_speedup_vs_resident_a": {
-    "ordered": 0.5830790582801937,
-    "resident-a": 1.0,
-    "resident-a-exp-hoist": 1.1505173640258561,
-    "blocked-a-vmem-16": 5.567834389468762
+  "dma_concurrency_probe": {
+    "pipelined": {
+      "queue_job_id": 4102,
+      "receipt": "pipelined-receipt.json",
+      "receipt_sha256": "500edc5e95d7d9fe6f941482681133728d8f075705659ccc4413c31b277dc758",
+      "roi_cycles": 249256,
+      "bytes": 133120,
+      "bytes_per_roi_cycle": 0.5340693905061463,
+      "npu_model_cycles": 94048
+    },
+    "serialized": {
+      "queue_job_id": 4103,
+      "receipt": "serialized-receipt.json",
+      "receipt_sha256": "f94eb308be9ce62bda4797f4bfadf15db30b7862ce46eb61d69d1d5414cd4224",
+      "roi_cycles": 257304,
+      "bytes": 133120,
+      "bytes_per_roi_cycle": 0.5173646736933744,
+      "npu_model_cycles": 100058
+    }
   },
+  "dma_probe_reading": "pipelined/serialized bytes per cycle ratio 1.032: Atlas DMA concurrency does not move the ~0.5 B/cycle ceiling; see ATLAS_DMA_MEMORY_PATH.md (4-tracker TLBroadcast hubs on both chips, 32-bit SerialTL)",
   "notes": [
-    "All four variants validated every output word, all DRAM input words and the status word after the warm window.",
+    "All variants validated every output word, all DRAM input words and the status word after the warm window.",
     "Observed Atlas DMA handshakes equal compiled payload transfers plus one 2 KiB status-page store per run.",
-    "FASED counts are whole-simulation (FESVR load, IMEM load, validation readback), not ROI-exact.",
-    "Physical FASED DDR3 runs 1.98-2.56x the npu_model direct-AXI 2 B/cycle cycle counts; ranking is unchanged."
+    "FASED counts are whole-simulation, not ROI-exact."
   ]
 }
