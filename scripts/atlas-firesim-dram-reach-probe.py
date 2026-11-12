@@ -23,7 +23,7 @@ IDE_REVISION = "6e01715bea3e4a4015138e9583e40caa08205408"
 TOOLCHAIN = Path("/scratch2/agustin/chipyard/.conda-env/riscv-tools/bin")
 DRAM_BASE = 0x8000_0000
 DRAM_BYTES = 16 << 30
-PROBES = (0x1_0000_0000, 0x1_7FFF_F000, 0x2_7FFF_F000, 0x3_8000_0000, 0x4_7FFF_F000)
+PROBES = (0xFFFF_F000, 0x1_0000_0000, 0x1_7FFF_F000, 0x2_7FFF_F000, 0x3_8000_0000, 0x4_7FFF_F000)
 WORDS = 1024
 
 
@@ -46,6 +46,9 @@ def main() -> None:
     p.add_argument("--ide-source", type=Path, required=True)
     p.add_argument("--build-dir", type=Path, required=True)
     p.add_argument("--out-dir", type=Path, required=True)
+    p.add_argument("--mode", choices=("ptload", "cpu"), default="ptload",
+                   help="ptload: FESVR loads patterns; cpu: host core reads (with progress "
+                        "markers), writes patterns, evicts its cache and re-reads")
     args = p.parse_args()
     out = args.out_dir.resolve()
     if out.exists():
@@ -70,6 +73,22 @@ def main() -> None:
             f"    begin('R');h32({i}u);h32((uint32_t)(0x{addr:x}ull>>32));h32(0x{addr & 0xFFFFFFFF:x}u);h32(bad);tx('\\n');"
             f" if (bad) ok=0; }}")
         sections.append((f".dram_probe_{i}", addr))
+    if args.mode == "cpu":
+        asm, sections = [], []
+        decl = [f"#define probe_{i} ((volatile uint32_t *)0x{a:x}ull)" for i, a in enumerate(PROBES)]
+        reach = "\n".join(
+            f"  begin('r');h32({i}u);tx('\\n'); {{ uint32_t v=probe_{i}[0]; begin('v');h32({i}u);h32(v);tx('\\n'); }}"
+            for i in range(len(PROBES)))
+        fill = "\n".join(
+            f"  for (uint32_t j=0;j<{WORDS}u;++j) probe_{i}[j]=0x{(a >> 12) * 0x9E3779B1 & 0xFFFFFFFF:x}u+j*0x85EBCA77u+{i}u;"
+            for i, a in enumerate(PROBES))
+        checks = [c.replace("probe_", "probe_") for c in checks]
+        body = ("  begin('S');tx('\\n');\n" + reach + "\n" + fill +
+                "\n  /* Evict: stream 8 MiB of unrelated DRAM through the data cache. */\n"
+                "  { volatile uint32_t *e=(volatile uint32_t *)0x88000000u; uint32_t x=0;"
+                " for (uint32_t j=0;j<(8u<<20)/4u;j+=8u) x+=e[j]; begin('X');h32(x);tx('\\n'); }\n")
+    else:
+        body = ""
     c = r'''#include <stdint.h>
 static inline uint32_t rd(uintptr_t a) { return *(volatile uint32_t *)a; }
 static inline void wr(uintptr_t a,uint32_t v) { *(volatile uint32_t *)a=v; }
@@ -79,7 +98,7 @@ static void tx(char c) { const uintptr_t u=0x10020000u;
 static void begin(char c) { const uintptr_t u=0x10020000u; wr(u+0x18u,4340u); wr(u+0x08u,1u); tx(c); }
 static void h32(uint32_t x) { const char d[]="0123456789abcdef";
   for (int n=28;n>=0;n-=4) tx(d[(x>>n)&15]); }
-''' + "\n".join(decl) + "\nint main(void) {\n  int ok=1;\n" + "\n".join(checks) + \
+''' + "\n".join(decl) + "\nint main(void) {\n  int ok=1;\n" + body + "\n".join(checks) + \
         "\n  begin(ok ? 'D' : 'E'); tx('\\n');\n  return ok ? 0 : 1;\n}\n"
     (out / "probe.c").write_text(c)
     (out / "probe.S").write_text("\n".join(asm))
