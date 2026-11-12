@@ -2,7 +2,7 @@
 """Validate a Merlin sparse Atlas workload on clean and profiled FireSim.
 
 The host's UART0 result consists of one validation marker followed by exact
-little-endian DBG1 and INSTRET words. This is a resident-kernel proof, not a
+eight-digit ASCII hex DBG1 and INSTRET words. This is a resident-kernel proof, not a
 DDR3-streamed layer or whole-model inference latency measurement.
 """
 
@@ -21,15 +21,18 @@ def sha(path: Path) -> str:
 
 def read_uart(path: Path, model_dbg1: int) -> dict:
     raw = path.read_bytes()
-    if len(raw) < 9 or raw[0:1] not in (b"K", b"J"):
-        raise ValueError(f"Sparse output/DBG1 UART gate failed: {raw[:16]!r}")
+    payload = raw[:18]
+    if (len(payload) != 18 or payload[0:1] not in (b"K", b"J")
+            or payload[-1:] != b"\n"
+            or any(byte not in b"0123456789abcdef" for byte in payload[1:17])):
+        raise ValueError(f"Sparse output/DBG1 UART gate failed: {raw[:18]!r}")
     marker = raw[0:1].decode()
-    cycles = int.from_bytes(raw[1:5], "little")
-    instret = int.from_bytes(raw[5:9], "little")
+    cycles = int(payload[1:9], 16)
+    instret = int(payload[9:17], 16)
     if cycles != model_dbg1 + (marker == "J"):
         raise ValueError("UART DBG1 does not agree with its result marker")
     return {"marker": marker, "dbg1_cycles": cycles, "instret": instret,
-            "output_validated": True, "uart_payload_hex": raw[:9].hex()}
+            "output_validated": True, "uart_payload_ascii": payload.decode()}
 
 
 def fased_stats(path: Path) -> dict[str, int]:
@@ -145,6 +148,7 @@ def main() -> None:
     result = {
         "schema": "atlas.firesim.sparse_resident_proof.v1",
         "qualification_status": "output_and_roi_qualified",
+        "workload_scope": "diagnostic",
         "configuration_id": f"ee290-pinned-firesim-metasim-{args.variant}",
         "memory_scenario": "firesim_ddr3",
         "memory_path_id": f"chiptop0_serialtl_chiptop1_axi_fased_ddr3_sg093_500mhz_{timing_sha[:12]}",
@@ -157,6 +161,7 @@ def main() -> None:
         "output_validated": True,
         "output_validated_words": output["word_count"],
         "target_cycles": corrected_cycles,
+        "complete_workload_target_cycles": corrected_cycles,
         "instret": runs["candidate"]["instret"],
         "imem_bytes": manifest["program_imem_words"] * 4,
         "vmem_capacity_bytes": 1 << 20,
@@ -164,8 +169,18 @@ def main() -> None:
         "occupancy": {"bins": corrected_bins, "raw_bins": raw_bins,
                       "raw_roi_cycles": events["roi_cycles"],
                       "raw_c00_markers": events["roi_c00_markers"],
-                      "boundary_correction": "exclude_one_idle_tail_C00_cycle_from_bin0"},
+                      "boundary_correction": "exclude_one_idle_tail_C00_cycle_from_bin0",
+                      "bin_bits": ["mxu0_compute_busy", "mxu1_compute_busy", "vpu_busy"],
+                      "model_all_operation_busy_comparable": False},
         "engine_events": {key: value for key, value in events.items() if key.startswith(("mxu", "vpu"))},
+        "engine_event_semantics": {
+            "mxu0_data_busy": "RTL mxu0.io.dataBusy, ROI gated target cycles",
+            "mxu1_data_busy": "RTL mxu1.io.dataBusy, ROI gated target cycles",
+            "mxu0_cmd_issue": "RTL mxu0.io.cmd.valid cycles; accepted issue not proven",
+            "mxu1_cmd_issue": "RTL mxu1.io.cmd.valid cycles; accepted issue not proven",
+            "vpu_cmd_issue": "RTL vpu.io.cmd.valid cycles; accepted issue not proven",
+            "model_mxu_busy": "npu_model any live op, including compute, weight push, activation push and pop; not directly comparable",
+        },
         "host_staging": {"declared_mmio_write_bytes": staging_bytes,
                          "first_c00_sample_target_cycle": first_marker_sample,
                          "sample_period_target_cycles": 1000,

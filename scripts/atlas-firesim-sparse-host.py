@@ -100,8 +100,10 @@ static void uart_marker(char marker) {
 }
 static void uart_result(char marker, uint32_t cycles, uint32_t instret) {
   uart_marker(marker);
-  for (unsigned i = 0; i < 4; ++i) uart_tx((char)(cycles >> (8*i)));
-  for (unsigned i = 0; i < 4; ++i) uart_tx((char)(instret >> (8*i)));
+  const char hex[] = "0123456789abcdef";
+  for (int shift = 28; shift >= 0; shift -= 4) uart_tx(hex[(cycles >> shift) & 15]);
+  for (int shift = 28; shift >= 0; shift -= 4) uart_tx(hex[(instret >> shift) & 15]);
+  uart_tx('\\n');
 }
 static int fail(const char *where, unsigned index, unsigned actual, unsigned expected) {
   uart_marker('F');
