@@ -38,37 +38,47 @@ the gates that remain before a physical run. The generator is
 
 ## Target DRAM and explicit address map
 
-The configured target DRAM is **16 GiB, 0x8000_0000–0x4_8000_0000**. The
-evidence for that:
+The configured target DRAM is 16 GiB at 0x8000_0000. The evidence for that:
 
 - `FireSimEE290TetheredConfig` ChipTop1 sets `WithExtMemSize(16 GiB)`.
-- The FASED model is `FRFCFS16GBQuadRank`. The FASED bridge address space is
-  2^35.
-- The Glossy linker script declares `DRAM LENGTH = 16384M`.
-- ChipTop0's SerialTL manager advertises 32 GiB at 0x8000_0000. Only the
-  lower 16 GiB is backed.
-- `scripts/atlas-firesim-dram-reach-probe.py` tests reachability on the
-  physical image. It reads FESVR-loaded distinct patterns at DRAM offsets
-  2, 4, 8, 12 and 16 GiB−4 KiB.
+- The FASED model is `FRFCFS16GBQuadRank`, with a 2^35 bridge address space.
+- The Glossy linker script declares `DRAM 16384M`.
 
-The Atlas DMA address is `Cat(dmaBaseReg, reg)`, where `dmaBaseReg` is set by
-`DMA_CONFIG`. Without `DMA_CONFIG`, a program reaches only 0x8000_0000–0xFFFF_FFFF.
+**On the physical DMA25 U250, target DRAM aliases modulo 4 GiB of offset.**
+The evidence is in `u250-physical-probes/dram-reach-receipt.json`:
+
+- **Job 4081** used FESVR PT_LOAD to place patterns at offsets 2, 4, 8, 12
+  and 16 GiB−4 KiB. It printed nothing. The 0x3_8000_0000 segment overwrote
+  the host text page at 0x8000_0000.
+- **Job 4087** read the same addresses from the host core, with progress
+  markers. No read hung.
+  - 0x1_7FFF_F000, 0x2_7FFF_F000 and 0x4_7FFF_F000 all returned job 4081's
+    last-loaded 0x4_7FFF_F000 pattern.
+  - 0x3_8000_0000 returned the `_start` instruction at 0x8000_0000.
+  - 0x1_0000_0000 kept its own job 4081 pattern.
+
+Usable unique DRAM is therefore 0x8000_0000–0x1_7FFF_FFFF, and the runner
+plans against these 4 GiB.
+
+Atlas DMA addresses are `Cat(dmaBaseReg, reg)`, where `dmaBaseReg` is set by
+`DMA_CONFIG`. Without `DMA_CONFIG`, a program reaches only
+0x8000_0000–0xFFFF_FFFF. That range covers the v6 device window.
 
 | Region | Start | End (excl.) | Bytes | Notes |
 | --- | --- | --- | --- | --- |
-| Host ELF, `application_context`, stack | 0x8000_0000 | 0x9000_0000 | 256 MiB reserved | The layer-0 slice ELF ends at 0x8152_1000. The context holds the 9,263,360 B workspace and 2.5 MB of scratch. |
-| Atlas device DMA window | 0x9000_0000 | 0x9400_0000 | 64 MiB | v6 uses 0x9000_0000–0x9069_F000. `io` callbacks reject accesses outside this window. |
-| `parameters.bin` | 0xA000_0000 | 0xCC05_B338 | 738,571,064 | FESVR PT_LOAD at ABI offsets. Slice builds load only the ports the slice reads. |
-| Declared modeled arena (reserved) | 0x1_0000_0000 | 0x1_6000_0000 | 1.5 GiB | Admission accounting only. The C driver arena is the 9.26 MB workspace. |
-| Slice/app inputs, outputs, golden | 0x1_8000_0000 | as needed | — | Live-in and expected live-out tensors. |
+| Host ELF, `application_context`, 1 MiB stack | 0x8000_0000 | 0x9000_0000 | 256 MiB reserved | The layer-0 slice ELF ends at 0x8152_1000. The context holds the 9,263,360 B workspace and 2.5 MB of scratch. |
+| Atlas device DMA window | 0x9000_0000 | 0x9400_0000 | 64 MiB | The full v6 application uses 0x9000_0000–0x9069_F000. `io` callbacks reject accesses outside this window. |
+| `parameters.bin` | 0xA000_0000 | 0xCC05_B338 | 738,571,064 | FESVR PT_LOAD at ABI offsets. Slices load only the ports they read. The full flow reads 269 ports, 99,927,632 B. |
+| Declared modeled arena (reserved) | 0xD000_0000 | 0x1_3000_0000 | 1.5 GiB | Admission accounting only. The C driver arena is the 9.26 MB workspace. |
+| Inputs, outputs, golden | 0x1_3000_0000 | ≤ 0x1_8000_0000 | ≤ 1.25 GiB | Live-in and expected live-out tensors. The full-application plan ends at 0x1_3046_C000. |
 
 The generator rejects a plan if any of these regions overlap or leave the
-16 GiB DRAM. It also checks the linked ELF:
+4 GiB unique window. It also checks the linked ELF:
 
 - the host image must end below the device window;
 - every parameter and golden section must be PT_LOAD-backed.
 
-The full set of reserved regions totals 2.70 GB, which fits easily in 16 GiB.
+The whole-application plan (`--calls 0:1855 --full-parameters`) reserves 2.69 GB. It fits in the 4 GiB window.
 
 ## Timing boundary
 

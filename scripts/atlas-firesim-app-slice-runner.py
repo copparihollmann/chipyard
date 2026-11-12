@@ -12,9 +12,10 @@ generated ``application_driver_run``. Each call is bracketed by host
 500 MHz target clock. Nothing in the package is edited.
 
 Every buffer gets an explicit target-DRAM address, and the plan is rejected
-unless all regions fit the configured 16 GiB FireSim target DRAM
-(``FireSimEE290TetheredConfig``: ChipTop1 ``WithExtMemSize(16 GiB)`` at
-0x8000_0000, FASED FRFCFS16GBQuadRank) without overlap:
+unless all regions fit without overlap in the 4 GiB of unique target DRAM
+measured on the physical U250 (0x8000_0000-0x1_7FFF_FFFF). The config
+declares 16 GiB (ChipTop1 ``WithExtMemSize``, FASED FRFCFS16GBQuadRank), but
+offsets alias modulo 4 GiB:
 
 * host ELF (code, embedded Atlas images/constants, application_context with
   its 9.26 MB workspace and scratch) below the Atlas device window;
@@ -43,11 +44,13 @@ from pathlib import Path
 
 IDE_REVISION = "6e01715bea3e4a4015138e9583e40caa08205408"
 TOOLCHAIN = Path("/scratch2/agustin/chipyard/.conda-env/riscv-tools/bin")
-DRAM_BASE, DRAM_BYTES = 0x8000_0000, 16 << 30
+# Configured 16 GiB, but physical DMA25 jobs 4081/4087 show target DRAM
+# aliasing modulo 4 GiB of offset (u250-physical-probes/dram-reach-receipt.json).
+DRAM_BASE, DRAM_BYTES = 0x8000_0000, 4 << 30
 DEVICE_WINDOW = (0x9000_0000, 0x9400_0000)       # 64 MiB reserved Atlas DMA window
 PARAM_BASE = 0xA000_0000
-DECLARED_ARENA_BASE = 0x1_0000_0000             # matches ATLAS_DRAM_BASE in the package
-IO_BASE = 0x1_8000_0000
+DECLARED_ARENA_BASE = 0xD000_0000
+IO_BASE = 0x1_3000_0000
 IMEM_CAPACITY = 0x10000                          # EE290 Atlas IMEM is 64 KiB
 TARGET_CLOCK_HZ = 500_000_000
 BOUNDARY = "inputs_and_weights_ready_in_dram_to_outputs_ready_in_dram"
@@ -176,7 +179,7 @@ def main() -> None:
         if a1 > b0:
             raise ValueError(f"memory regions overlap: {na} / {nb}")
     if regions[0][1] < DRAM_BASE or regions[-1][2] > DRAM_BASE + DRAM_BYTES:
-        raise ValueError("memory plan exceeds 16 GiB target DRAM")
+        raise ValueError("memory plan exceeds the 4 GiB unique target DRAM window")
     out.mkdir(parents=True)
     plan_json = {
         "schema": "atlas.firesim.app_slice_runner_plan.v1",
@@ -184,7 +187,7 @@ def main() -> None:
         "call_placements": {pl: sum(calls[c]["placement"] == pl for c in range(first, last + 1))
                             for pl in ("accelerator", "host")},
         "target_dram": {"base": DRAM_BASE, "bytes": DRAM_BYTES,
-                        "evidence": "ChipTop1 WithExtMemSize(16 GiB), FASED FRFCFS16GBQuadRank, Glossy DRAM 16384M"},
+                        "evidence": "configured 16 GiB (ChipTop1 WithExtMemSize, FASED FRFCFS16GBQuadRank); physical aliasing modulo 4 GiB measured in jobs 4081/4087"},
         "regions": [{"name": n, "start": a, "end": b, "bytes": b - a} for n, a, b in regions],
         "total_reserved_bytes": sum(b - a for _, a, b in regions),
         "device_io_span": [dev_lo, dev_hi],

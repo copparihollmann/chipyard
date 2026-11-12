@@ -1,0 +1,49 @@
+{
+  "schema": "atlas.firesim.u250_target_dram_reach_probe.v1",
+  "bitstream_sha256": "523f568fd1012359582d102e9093b44c8499d95d6a995878cd7788a42dda580d",
+  "configured_target_dram": {
+    "base": 2147483648,
+    "bytes": 17179869184,
+    "evidence": "ChipTop1 WithExtMemSize(16 GiB), FASED FRFCFS16GBQuadRank, Glossy DRAM 16384M"
+  },
+  "jobs": {
+    "4081": {
+      "mode": "ptload",
+      "elf_sha256": "8abad9bedf0e0cecab7c7a0e33d4fb78098033679e22aebd25438b991c4320aa",
+      "result": "no UART output; consistent with the PT_LOAD at 0x3_8000_0000 aliasing onto and overwriting the host text page at 0x8000_0000"
+    },
+    "4087": {
+      "mode": "cpu",
+      "elf_sha256": "082013e2d0cc43990a69da1aeeb94d49b19c32f5ad31fa300f2e5e3772049556",
+      "first_word_reads": {
+        "0xfffff000": "0xcae5f91d",
+        "0x100000000": "0x9b100000",
+        "0x17ffff000": "0x9b908653",
+        "0x27ffff000": "0x9b908653",
+        "0x380000000": "0x00000093",
+        "0x47ffff000": "0x9b908653"
+      },
+      "result": "no read hang at any address; process stopped after the write phase (write to 0x3_8000_0000 overwrote host text)"
+    }
+  },
+  "pattern_crosscheck": {
+    "0x1_0000_0000": "reads 0x9b100000 = pattern FESVR loaded there in job 4081 (unique)",
+    "0x1_7FFF_F000, 0x2_7FFF_F000, 0x4_7FFF_F000": "all read 0x9b908653 = job 4081 pattern for 0x4_7FFF_F000 (last loaded): alias",
+    "0x3_8000_0000": "reads 0x00000093 = host _start instruction at 0x8000_0000: alias"
+  },
+  "conclusion": "Physical target DRAM aliases modulo 4 GiB of DRAM offset: unique addresses are 0x8000_0000-0x1_7FFF_FFFF (4 GiB), not the configured 16 GiB. Every buffer must lie in that window; 0x8000_0000-0xFFFF_FFFF and 0x1_0000_0000 are directly verified unique.",
+  "evidence_sha256": {
+    "4087/AUTOCOUNTERFILE0.csv": "bf5297a59288bcb223f1dae2c47a93ece0c8fa0a869b21f1c8f4b46975296cf2",
+    "4087/HW_CFG_SUMMARY": "189e24c39f510e42c70516b7317c97079a7136b72e9243cf65096c406d097a38",
+    "4087/memory_stats0.csv": "ad2d35f9f779abc1e2603f2d8a5ef740cafbf764388c233c7cc01b9d2cb1d487",
+    "4087/queue-job.json": "6f645eac40473dd228f9e5ec190a4321f2eddeaddbbffa4abf32abaa83b073df",
+    "4087/sim-run.sh": "8357b81a86e7cb1890a2aa6a1a5392be5ba35b364ce606979561163b0f8b0331",
+    "4087/uartlog": "43186a0008e4a8b772c1a9b49f372d207c35a89d0255e445e89f63945f07a8cb",
+    "4081/AUTOCOUNTERFILE0.csv": "b64b207ac450e1c3f3b9fed3c1873cce53eb3d2852e1f3dd48d342452d3db6d3",
+    "4081/HW_CFG_SUMMARY": "3d9084d4a11083a55972b51464a0061f03efc6e75582c04cb558af293802d682",
+    "4081/memory_stats0.csv": "470fb769c2f77cf8e5a8ef0e7f1366145aee036b55d93a9741839eedc67ea39d",
+    "4081/queue-job.json": "475765a2e275cf7e68947bfc14b60d3b01d389cd6e10d1b8ada90ee3cd72b3f9",
+    "4081/sim-run.sh": "8357b81a86e7cb1890a2aa6a1a5392be5ba35b364ce606979561163b0f8b0331",
+    "4081/uartlog": "730b06d3e6d02b862d15c8beee1dcc6c696fa0f629ece7bd4f5c209c321db4c9"
+  }
+}
