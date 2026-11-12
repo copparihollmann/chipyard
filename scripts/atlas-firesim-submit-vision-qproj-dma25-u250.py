@@ -51,12 +51,13 @@ def main() -> None:
     elf = args.elf.resolve()
     receipt = json.loads(args.elf_receipt.read_text())
     schema = receipt.get("schema")
-    if schema not in ("atlas.firesim.vision_qproj_host_elf.v1",
-                      "atlas.firesim.dram_reach_probe_elf.v1") \
+    probes = {"atlas.firesim.dram_reach_probe_elf.v1": "dram-reach-probe",
+              "atlas.firesim.coherence_probe_elf.v1": "coherence-probe"}
+    if (schema != "atlas.firesim.vision_qproj_host_elf.v1" and schema not in probes) \
             or receipt["elf_sha256"] != sha(elf):
         raise ValueError("host ELF differs from its build receipt")
-    probe = schema == "atlas.firesim.dram_reach_probe_elf.v1"
-    variant = "dram-reach-probe" if probe else receipt["variant"]
+    probe = schema in probes
+    variant = probes[schema] if probe else receipt["variant"]
     package = json.loads(args.package_manifest.read_text())
     if (package["schema"] != "atlas.firesim.u250_dma25_queue_package.v1"
             or package["observer_events"] != 25
@@ -71,7 +72,7 @@ def main() -> None:
     bit_tar = Path(package["files"]["bitstream_tar"]["path"])
     drv_tar = Path(package["files"]["driver_tar"]["path"])
     hwdb = Path(package["files"]["hwdb"]["path"])
-    workload = "atlas-dram-reach-probe-dma25" if probe else f"atlas-vision-qproj-{variant}-dma25"
+    workload = f"atlas-{variant}-dma25" if probe else f"atlas-vision-qproj-{variant}-dma25"
     workload_file = DEPLOY / "workloads" / f"{workload}.json"
     config_file = DEPLOY / "config_runtime.yaml"
     current = yaml.safe_load(config_file.read_text())
