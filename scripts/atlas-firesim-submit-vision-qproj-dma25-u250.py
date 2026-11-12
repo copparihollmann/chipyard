@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Queue one full-size vision q_proj variant on the routed DMA25 U250 image.
+"""Queue one vision q_proj variant (or the DRAM reach probe) on the DMA25 U250 image.
 
 The queue's overlay reaches the task-local ``config_runtime.yaml`` through a
 symlink, so variants must be submitted one at a time: this script refuses to
@@ -45,13 +45,18 @@ def main() -> None:
     p.add_argument("--elf", type=Path, required=True)
     p.add_argument("--elf-receipt", type=Path, required=True)
     p.add_argument("--submit", action="store_true")
+    p.add_argument("--priority", type=int, choices=(0, 5), default=0,
+                   help="queue tier; 5 (normal) avoids starvation behind steady normal-tier jobs")
     args = p.parse_args()
     elf = args.elf.resolve()
     receipt = json.loads(args.elf_receipt.read_text())
-    if receipt.get("schema") != "atlas.firesim.vision_qproj_host_elf.v1" \
+    schema = receipt.get("schema")
+    if schema not in ("atlas.firesim.vision_qproj_host_elf.v1",
+                      "atlas.firesim.dram_reach_probe_elf.v1") \
             or receipt["elf_sha256"] != sha(elf):
-        raise ValueError("vision host ELF differs from its build receipt")
-    variant = receipt["variant"]
+        raise ValueError("host ELF differs from its build receipt")
+    probe = schema == "atlas.firesim.dram_reach_probe_elf.v1"
+    variant = "dram-reach-probe" if probe else receipt["variant"]
     package = json.loads(args.package_manifest.read_text())
     if (package["schema"] != "atlas.firesim.u250_dma25_queue_package.v1"
             or package["observer_events"] != 25
@@ -66,7 +71,7 @@ def main() -> None:
     bit_tar = Path(package["files"]["bitstream_tar"]["path"])
     drv_tar = Path(package["files"]["driver_tar"]["path"])
     hwdb = Path(package["files"]["hwdb"]["path"])
-    workload = f"atlas-vision-qproj-{variant}-dma25"
+    workload = "atlas-dram-reach-probe-dma25" if probe else f"atlas-vision-qproj-{variant}-dma25"
     workload_file = DEPLOY / "workloads" / f"{workload}.json"
     config_file = DEPLOY / "config_runtime.yaml"
     current = yaml.safe_load(config_file.read_text())
@@ -86,7 +91,7 @@ def main() -> None:
     current["workload"]["workload_name"] = workload_file.name
     current["workload"]["terminate_on_completion"] = True
     summary = {"variant": variant, "workload": workload, "elf_sha256": receipt["elf_sha256"],
-               "program_sha256": receipt["program_sha256"],
+               "program_sha256": receipt.get("program_sha256"),
                "bit_sha256": package["files"]["bit"]["sha256"],
                "plusargs_tail": plusargs[-2:], "autocounter_read_rate": AUTOCOUNTER_READ_RATE}
     if not args.submit:
@@ -103,7 +108,7 @@ def main() -> None:
     }, indent=2) + "\n")
     config_file.write_text(yaml.safe_dump(current, sort_keys=False))
     cmd = [
-        "firesim-queue", "runworkload-full", "--background", "--priority", "0",
+        "firesim-queue", "runworkload-full", "--background", "--priority", str(args.priority),
         "--project", "atlas-ee290-u250", "--chipyard", str(TASK_TMP / "build-source"),
         "--workload", workload, "--bootbinary", elf.name, "--stage-from", str(elf),
         "--hw-config", HWDB_KEY, "--hwdb-config-artifact", str(hwdb),
