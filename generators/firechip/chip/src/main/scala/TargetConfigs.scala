@@ -247,13 +247,19 @@ class FireSimEE290TetheredConfig extends Config(
   *  - WithoutTLMonitors: assertion-only monitors whose 16K-source literals
   *    exceed Verilator's width limit after Golden Gate (same as the tethered
   *    image); no TileLink datapath changes.
+  *  - WithExtMemSize(16 GiB): EE290BaseConfig declares 64 GiB at 0x8000_0000;
+  *    Golden Gate rejects target DRAM above the U250 host channel's 16 GiB
+  *    ("Total requested DRAM ... exceeds host capacity"). Same value as
+  *    FireSim's standard design tweaks; only the memory-map size and the
+  *    derived diplomatic address widths change.
   *
   * Not applied (WithFireSimConfigTweaks would change the target): bus
   * frequencies (all stay 500 MHz), SerialTL width, UART FIFO/baud, NoDebug,
-  * clock-gating removal, clock tap, ExtMemSize, block device, TraceIO.
+  * clock-gating removal, clock tap, block device, TraceIO.
   */
 class FireSimEE290SimConfig extends Config(
   new WithFireSimHarnessClockBridgeInstantiator ++
+  new freechips.rocketchip.subsystem.WithExtMemSize((1 << 30) * 16L) ++
   new WithoutTLMonitors ++
   new chipyard.harness.WithTiedOffJTAG ++
   new WithDefaultFireSimBridges ++
