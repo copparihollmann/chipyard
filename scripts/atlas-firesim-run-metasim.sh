@@ -5,6 +5,12 @@ task_dir=${1:?as3 task directory required}
 run_name=${2:?run name required}
 mode=${3:?candidate or clean required}
 elf=${4:?host RISC-V ELF required}
+sim_override=${5:-}
+fased_profile_interval=${6:-10000}
+[[ "$fased_profile_interval" =~ ^[0-9]+$ ]] && (( fased_profile_interval > 0 )) || {
+  echo "Invalid FASED profile interval: $fased_profile_interval" >&2
+  exit 2
+}
 case "$mode" in
   candidate) sim_cpus=32-47 ;;
   clean) sim_cpus=52-63 ;;
@@ -19,8 +25,9 @@ cd "$run"
 source "$task_dir/build-source/env.sh"
 export LD_LIBRARY_PATH=/scratch/copparihollmann/tasks/u250-indexer-as3-validation/dim16-env/lib:${LD_LIBRARY_PATH:-}
 mapfile -t ddr3_args < "$task_dir/.tmp/ddr3-16g-4r-500mhz.plusargs"
-sim="$task_dir/.tmp/goldengate-$mode/VFireSim"
-args=(+permissive "${ddr3_args[@]}" +profile-interval=10000 +max-cycles=50000000
+sim=${sim_override:-$task_dir/.tmp/goldengate-$mode/VFireSim}
+test -x "$sim"
+args=(+permissive "${ddr3_args[@]}" "+profile-interval=$fased_profile_interval" +max-cycles=50000000
       +fesvr-step-size=128 "+uart-in0=/dev/null" "+uart-out0=$run/uart0.out")
 if [[ "$mode" == candidate ]]; then
   args+=(+autocounter-readrate=1000 "+autocounter-filename-base=$run/atlas-auto-")
