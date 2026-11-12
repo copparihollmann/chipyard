@@ -37,8 +37,10 @@ def fased_stats(path: Path) -> dict[str, int]:
         raise ValueError("FASED DDR3 runtime samples absent")
     keys = ("totalReads", "totalReadBeats", "totalWrites", "totalWriteBeats")
     values = {key: int(rows[-1][key]) for key in keys}
-    if any(value <= 0 for value in values.values()):
-        raise ValueError(f"FASED DDR3 read/write traffic absent: {values}")
+    if (values["totalReads"] <= 0 or values["totalReadBeats"] <= 0
+            or values["totalWrites"] < 0 or values["totalWriteBeats"] < 0
+            or (values["totalWrites"] == 0) != (values["totalWriteBeats"] == 0)):
+        raise ValueError(f"FASED DDR3 runtime traffic inconsistent: {values}")
     return values
 
 
@@ -162,6 +164,15 @@ def main() -> None:
     evidence = {"compiler_manifest": sha(args.manifest),
                 "model_receipt": manifest["model_receipt_sha256"],
                 "fased_header": sha(header), "ddr3_plusargs": timing_sha}
+    k32_path = tmp / "k32-qualified-proof.json"
+    k32 = json.loads(k32_path.read_text())
+    if (k32.get("qualification_status") != "k32_output_and_roi_qualified"
+            or k32.get("ddr3_timing_sha256") != timing_sha
+            or k32.get("memory_path_proof", {}).get("traffic_reaches_bridge") is not True
+            or any(k32["runs"][mode]["fased"]["totalWrites"] <= 0
+                   for mode in ("candidate", "clean"))):
+        raise ValueError("K32 DDR3 read/write path proof is missing")
+    evidence["k32_ddr3_read_write_proof"] = sha(k32_path)
     host_elf = args.host_elf or tmp / "mlp-two-phase-host.riscv"
     host_source = args.host_source or tmp / "mlp-two-phase-host.c"
     evidence["host_elf"] = sha(host_elf)
@@ -221,12 +232,23 @@ def main() -> None:
         "runs": runs,
         "host_staging_declared_mmio_write_bytes": staged_bytes,
         "atlas_dram_bytes": 0, "atlas_dma_bytes": 0,
+        "host_staging_latency_qualified": False,
+        "mlp_runtime_fased_traffic": {
+            "target_reads_observed": runs["candidate"]["fased"]["totalReads"] > 0,
+            "target_writes_observed": runs["candidate"]["fased"]["totalWrites"] > 0,
+            "target_read_beats": runs["candidate"]["fased"]["totalReadBeats"],
+            "target_write_beats": runs["candidate"]["fased"]["totalWriteBeats"],
+            "scope": "whole host program, including ELF fetch and sparse Atlas staging; no per-operation attribution",
+        },
         "simulated_target_clock_hz": 500_000_000,
         "ddr3_timing_sha256": timing_sha,
         "latency_histogram_available": False,
         "latency_histogram_reason": "Pinned FASED BaseParams.latencyHistograms=false",
         "memory_path_proof": {"model": "FASED_DDR3", "fased_bridge_present": True,
-                              "traffic_reaches_bridge": True, "evidence_sha256": evidence_sha},
+                              "traffic_reaches_bridge": True, "evidence_sha256": evidence_sha,
+                              "read_write_topology_reference": "qualified K32 proof; distinct workload",
+                              "mlp_host_runtime_reads": True,
+                              "mlp_host_runtime_writes": runs["candidate"]["fased"]["totalWrites"] > 0},
         "evidence_file_sha256": evidence,
         "engine_event_semantics": {
             "occupancy_bin_bits": ["mxu0_compute_busy", "mxu1_compute_busy", "vpu_busy"],
