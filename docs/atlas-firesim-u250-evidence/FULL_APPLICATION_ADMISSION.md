@@ -34,6 +34,15 @@ binds these items by SHA256:
    or numerical operation. A hybrid executor can be measured as hybrid, but
    it does not establish a full Atlas-native application run.
 
+The published v6 source parameters occupy **738,571,064 bytes** across 802
+ports. A static reachability audit found 269 ports and 99,927,632 logical
+parameter bytes reachable from outputs, including 99,823,360 unique FP8
+linear-weight bytes. Dead-parameter pruning is a compiler opportunity, not
+yet a property of the current package. Until a new compiled manifest proves
+that pruning, physical DDR3 admission must count the full 738,571,064-byte
+payload **plus** its application arena, workspace and host ELF/PT_LOAD
+regions; a 1.5 GiB arena figure alone does not include the external payload.
+
 ## Physical execution and acceptance
 
 The Rocket host ELF is compiled through HTIF at `0x80000000`, with separate
