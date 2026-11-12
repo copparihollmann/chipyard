@@ -122,8 +122,20 @@ and Atlas ROI passed. Queue `DONE` is a control-plane result, not evidence of
 a clean target exit. K32 has no direct Atlas DMA and does not qualify DDR3
 kernel throughput.
 
-The source-derived K64 DRAM workload is queue job `4051` on the same 15-event
-bitstream; its physical result remains pending. A separate 15 MHz U250 build
+The source-derived K64 DRAM workload ran as queue job `4051` on the same
+15-event bitstream. Its pinned ELF loaded four BF16/FP8 operand panels and an
+output sentinel into DDR3, then ran the 424-byte Merlin/Atlas-MLIR program.
+UART `K00003ea400000069` was emitted after verifying all 512 output and 1,536
+input words; DBG1 was 16,036 target cycles and C01 was 105. Two C00 markers
+and raw 16,037 bins `[15458,188,0,0,391,0,0,0]` yielded corrected bins
+`[15457,188,0,0,391,0,0,0]`. MXU0 compute-busy duty was 1.17%, VPU 2.44%,
+MXU1 and overlap zero. This small DDR3 diagnostic spends most of its ROI
+waiting on movement/latency; it does not measure a full model layer. The
+compiler declares 6,144 load and 2,048 store bytes, but the current 15-event
+hardware image does not observe Atlas DMA A/D byte counts. The physical K64
+receipt is copied beside this document, with raw CSV in task
+`.tmp/physical-u250/4051/`. Its host HTIF exit also timed out after UART;
+the queue finished teardown. A separate 15 MHz U250 build
 of the previously metasim-qualified 25-event passive DMA observer was launched
 on as3 in `u250_15_dma25/`, pinned generated-SV SHA
 `11abaa2e0a983033ac0e5179519bfc7f35f9a3e7182b731adfdc7fb91efbf2e3`,
