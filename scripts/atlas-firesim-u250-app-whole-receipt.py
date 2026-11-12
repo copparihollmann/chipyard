@@ -53,6 +53,69 @@ def autocounter(path: Path) -> dict[str, int]:
     return {e: int(last[i]) for e, i in idx.items()} | {"last_sample_cycle": int(last[1])}
 
 
+def autocounter_series(path: Path) -> tuple[list[int], dict[str, list[int]]]:
+    with path.open(newline="") as stream:
+        rows = csv.reader(stream)
+        next(rows); next(rows)
+        labels = next(rows)
+        for _ in range(4):
+            next(rows)
+        idx = {e: next(i for i, l in enumerate(labels) if l.endswith(e)) for e in EVENTS}
+        t, cols = [], {e: [] for e in EVENTS}
+        for row in rows:
+            if len(row) != len(labels):
+                continue
+            t.append(int(row[1]))
+            for e, i in idx.items():
+                cols[e].append(int(row[i]))
+    return t, cols
+
+
+def attribute(path: Path, window_start: int, marker0: tuple[int, int], per_call: list[dict],
+              kinds_of: list[str]) -> dict:
+    """Assign AutoCounter sample deltas to the call active at each interval.
+
+    The ROI accumulators are never reset, so per-launch C00 pairs of a
+    profiled build add up across launches. Local AutoCounter cycles are
+    aligned to host mcycle with the pre-window marker launch, whose C00 read
+    happened between host stamps marker0 = (before, after).
+    """
+    import bisect
+    t, cols = autocounter_series(path)
+    first = next(i for i, v in enumerate(cols["atlas_roi_c00_markers"]) if v >= 1)
+    lo = (t[first - 1] if first else 0) - marker0[1]
+    hi = t[first] - marker0[0]
+    offset = (lo + hi) // 2
+    starts = [window_start + c["start"] for c in per_call]
+    ends = [s0 + c["total"] for s0, c in zip(starts, per_call)]
+    fields = [e for e in EVENTS if e != "atlas_roi_c00_markers"] + ["atlas_roi_c00_markers"]
+    acc: dict[str, collections.Counter] = collections.defaultdict(collections.Counter)
+    for k in range(1, len(t)):
+        mid = (t[k - 1] + t[k]) // 2 - offset
+        j = bisect.bisect_right(starts, mid) - 1
+        key = kinds_of[j] if 0 <= j < len(per_call) and mid < ends[j] else "outside_calls"
+        for e in fields:
+            d = cols[e][k] - cols[e][k - 1]
+            if d:
+                acc[key][e] += d
+    out = {}
+    for key, c in acc.items():
+        bins = [c[f"atlas_bin_{i}"] for i in range(8)]
+        out[key] = {"roi_cycles": c["atlas_roi_cycles"], "c00_markers": c["atlas_roi_c00_markers"],
+                    "mxu0_busy": sum(b for i, b in enumerate(bins) if i & 1),
+                    "mxu1_busy": sum(b for i, b in enumerate(bins) if i & 2),
+                    "vpu_busy": sum(b for i, b in enumerate(bins) if i & 4),
+                    "dma_load_bytes": 32 * c["atlas_dma_a_get32"],
+                    "dma_store_bytes": 32 * c["atlas_dma_a_put32"],
+                    "dma_errors": sum(c[e] for e in ("atlas_dma_a_bad_size", "atlas_dma_a_bad_align",
+                                                     "atlas_dma_a_other_opcode", "atlas_dma_d_denied",
+                                                     "atlas_dma_d_corrupt")),
+                    "bins": bins}
+    return {"alignment": {"offset_local_minus_mcycle": offset, "uncertainty_cycles": hi - lo,
+                          "sample_period_cycles": t[1] - t[0] if len(t) > 1 else None},
+            "by_region_kind": dict(sorted(out.items()))}
+
+
 def fased(path: Path) -> dict[str, int]:
     with path.open(newline="") as stream:
         rows = [r for r in csv.DictReader(stream) if r.get("totalReads")]
@@ -95,9 +158,16 @@ def main() -> None:
     w_cyc, r_cyc, w_bytes, r_bytes, w_calls, r_calls = one("Q", 6)
     outs = [dict(zip(("output", "mismatch_words", "first_mismatch_word"), (int(a, 16), int(b, 16), int(c, 16))))
             for a, b, c in re.findall(r"(?m)^O([0-9a-f]{8})([0-9a-f]{8})([0-9a-f]{8})$", log)]
-    rows = re.findall(r"(?m)^([0-9a-f]{8})([0-9a-f]{8})([0-9a-f]{8})$", log[log.index("\nP\n"):]) if "\nP\n" in log else []
+    tail = log[log.index("\nP\n"):] if "\nP\n" in log else ""
+    rows4 = re.findall(r"(?m)^([0-9a-f]{8})([0-9a-f]{8})([0-9a-f]{8})([0-9a-f]{8})$", tail)
     calls = dispatch["calls"]
-    per_call = [{"total": int(a, 16), "wait": int(b, 16), "io": int(c, 16)} for a, b, c in rows]
+    if rows4:      # start>>8, total, wait, io
+        per_call = [{"start": int(a, 16) << 8, "total": int(b, 16), "wait": int(c, 16), "io": int(d, 16)}
+                    for a, b, c, d in rows4]
+    else:          # legacy job 4100 format: total, wait, io
+        per_call = [{"total": int(a, 16), "wait": int(b, 16), "io": int(c, 16)} for a, b, c in
+                    re.findall(r"(?m)^([0-9a-f]{8})([0-9a-f]{8})([0-9a-f]{8})$", tail)]
+    kmark = re.search(r"(?m)^K([0-9a-f]{16})([0-9a-f]{16})([0-9a-f]{16})([0-9a-f]{16})$", log)
     exact = (not fail and len(outs) == len(runner["expected_output_sha256"])
              and all(o["mismatch_words"] == 0 for o in outs) and not m0 and not m1
              and re.search(r"(?m)^D$", log) is not None)
@@ -112,6 +182,11 @@ def main() -> None:
         for f in ("total", "wait", "io"):
             k[f] += rec[f]
     window = end - start
+    kind_names = []
+    for i in range(len(per_call)):
+        d = manifest["regions"][i]["description"]
+        kind_names.append(f"{calls[i]['placement']}/" + (d.get("kind") if calls[i]["placement"] == "accelerator"
+                                                       else "host:" + str(d.get("arithmetic"))))
     atlas_other = atlas_total - (w_cyc + r_cyc) - load - start_t - wait
     dma_ok = (ac["atlas_dma_a_get32"] == ac["atlas_dma_d_access_ack_data"]
               and ac["atlas_dma_a_put32"] == ac["atlas_dma_d_access_ack"]
@@ -158,7 +233,11 @@ def main() -> None:
                       "handshakes_match_no_errors": dma_ok},
         "fased_whole_simulation": fs,
         "by_region_kind": {k: dict(v) for k, v in sorted(kinds.items(), key=lambda kv: -kv[1]["total"])},
-        "occupancy_per_kernel": "pending profiled package (C00 per-kernel markers)",
+        "occupancy_per_kernel": (
+            attribute(args.capture / "AUTOCOUNTERFILE0.csv", start,
+                      (int(kmark[1], 16), int(kmark[2], 16)), per_call, kind_names)
+            if kmark and per_call and "start" in per_call[0] and ac["atlas_roi_c00_markers"] > 2
+            else "pending profiled package: needs per-launch C00 pairs (DMA25 ROI closes at every Atlas halt)"),
         "evidence_sha256": {f.name: sha(f) for f in sorted(args.capture.iterdir()) if f.is_file()},
     }
     args.out.parent.mkdir(parents=True, exist_ok=True)

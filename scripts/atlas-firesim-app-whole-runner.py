@@ -47,10 +47,14 @@ import numpy as np
 IDE_REVISION = "6e01715bea3e4a4015138e9583e40caa08205408"
 TOOLCHAIN = Path("/scratch2/agustin/chipyard/.conda-env/riscv-tools/bin")
 DRAM_LO, DRAM_HI = 0x8000_0000, 0x1_8000_0000
-DEVICE_WINDOW = (0x9000_0000, 0x9400_0000)
-IO_BASE, IO_END = 0x9400_0000, 0x9C00_0000
-PARAM_BASE = 0xA000_0000
-ARENA_RESERVED = (0xD000_0000, 0x1_3000_0000)
+# Staged-hybrid layout (v6/v7 packages): all below 0x1_0000_0000.
+STAGED = {"device": (0x9000_0000, 0x9400_0000), "io": (0x9400_0000, 0x9C00_0000),
+          "params": 0xA000_0000, "arena": (0xD000_0000, 0x1_3000_0000)}
+# Device-resident layout: the compiler owns the whole 32-bit Atlas DMA range
+# 0x9000_0000-0xFFFF_FFFF (device-memory-map.json); host-only parameters and
+# I/O move above 4 GiB, which job 4087 showed unique up to 0x1_7FFF_FFFF.
+RESIDENT = {"device": (0x9000_0000, 0x1_0000_0000), "io": (0x1_0000_0000, 0x1_0800_0000),
+            "params": 0x1_0800_0000, "arena": None}
 IMEM_CAPACITY = 0x10000
 C00_MARKER = (0xC0002F73, 0x00000073)
 BLOCK = re.compile(
@@ -89,8 +93,17 @@ def main() -> None:
     p.add_argument("--ide-source", type=Path, required=True)
     p.add_argument("--build-dir", type=Path, required=True)
     p.add_argument("--out-dir", type=Path, required=True)
+    p.add_argument("--device-memory-map", type=Path,
+                   help="compiler device-memory-map.json for device-resident builds: entries with "
+                        "address, bytes and optional init (file relative to the package, or "
+                        "parameters byte offset); switches to the device-resident layout")
     args = p.parse_args()
     pkg, out = args.package.resolve(), args.out_dir.resolve()
+    layout = RESIDENT if args.device_memory_map else STAGED
+    DEVICE_WINDOW = layout["device"]
+    IO_BASE, IO_END = layout["io"]
+    PARAM_BASE = layout["params"]
+    ARENA_RESERVED = layout["arena"]
     if out.exists():
         p.error("output directory must be fresh")
     manifest = json.loads((pkg / "manifest.json").read_text())
@@ -176,11 +189,42 @@ def main() -> None:
             f.write_bytes(blob.read(b - a))
             asm.append(f'.section .app_param_{i},"a",@progbits\n.incbin "{f}"\n')
             sections.append((f".app_param_{i}", PARAM_BASE + a))
-    regions = sorted([("host_elf_and_context", DRAM_LO, DEVICE_WINDOW[0]),
-                      ("atlas_device_window", *DEVICE_WINDOW),
-                      ("io_inputs_outputs_expected", IO_BASE, IO_END),
-                      ("parameters_blob", PARAM_BASE, PARAM_BASE + param_bytes),
-                      ("declared_arena_reserved", *ARENA_RESERVED)], key=lambda r: r[1])
+    device_entries = []
+    if args.device_memory_map:
+        dmap = json.loads(args.device_memory_map.read_text())
+        rows = dmap.get("buffers", dmap.get("entries", dmap if isinstance(dmap, list) else []))
+        spans = []
+        for i, e in enumerate(rows):
+            a, nb = int(e["address"]), int(e["bytes"])
+            if not (DEVICE_WINDOW[0] <= a and a + nb <= DEVICE_WINDOW[1]):
+                raise ValueError(f"device buffer {e.get('name', i)} outside 0x9000_0000-0xFFFF_FFFF")
+            spans.append((a, a + nb, e.get("name", str(i))))
+            init = e.get("init") or {}
+            data = None
+            if "file" in init:
+                data = (pkg / init["file"]).read_bytes()[:nb]
+            elif "parameters_offset" in init:
+                with params_bin.open("rb") as blob:
+                    blob.seek(int(init["parameters_offset"]))
+                    data = blob.read(nb)
+            if data is not None:
+                f = out / f"device{i}.bin"
+                f.write_bytes(data)
+                asm.append(f'.section .app_device_{i},"a",@progbits\n.incbin "{f}"\n')
+                sections.append((f".app_device_{i}", a))
+            device_entries.append({"name": e.get("name", str(i)), "address": a, "bytes": nb,
+                                   "initialized": data is not None})
+        spans.sort()
+        for (a0, a1, na), (b0, _, nb_) in zip(spans, spans[1:]):
+            if a1 > b0:
+                raise ValueError(f"device buffers overlap: {na}/{nb_}")
+    regions = [("host_elf_and_context", DRAM_LO, DEVICE_WINDOW[0]),
+               ("atlas_device_range", *DEVICE_WINDOW),
+               ("io_inputs_outputs_expected", IO_BASE, IO_END),
+               ("parameters_blob", PARAM_BASE, PARAM_BASE + param_bytes)]
+    if ARENA_RESERVED:
+        regions.append(("declared_arena_reserved", *ARENA_RESERVED))
+    regions.sort(key=lambda r: r[1])
     for (na, _, a1), (nb, b0, _) in zip(regions, regions[1:]):
         if a1 > b0:
             raise ValueError(f"overlap {na}/{nb}")
@@ -201,7 +245,7 @@ def main() -> None:
                 f"    uint64_t t0 = cycle();\n"
                 f"    state->kernel_status = application_call_{c}(contexts->items[{c}], inputs, outputs);\n"
                 f"    uint64_t t1 = cycle();\n"
-                f"    rec[{c}].total = t1 - t0; rec[{c}].wait = host.timings.wait_ticks - w0; rec[{c}].io = io_cycles - i0;\n"
+                f"    rec[{c}].start = t0 - start; rec[{c}].total = (uint32_t)(t1 - t0); rec[{c}].wait = (uint32_t)(host.timings.wait_ticks - w0); rec[{c}].io = (uint32_t)(io_cycles - i0);\n"
                 f"    cls_total[{placement[c]}] += t1 - t0;\n"
                 f"    if (state->kernel_status) {{ failed_call = {c}u; goto done; }}\n{dot}  }}\n")
 
@@ -240,7 +284,7 @@ static int tile_read(void *c, uintptr_t a, uint8_t *dst, size_t n) {{ (void)c;
 static const uint32_t c00_marker[2] = {{0x{C00_MARKER[0]:08x}u, 0x{C00_MARKER[1]:08x}u}};
 static application_context ctx;
 static atlas_host host;
-static struct {{ uint32_t total, wait, io; }} rec[{n}];
+static struct {{ uint64_t start; uint32_t total, wait, io; }} rec[{n}];
 static uint64_t cls_total[2], gap_print;
 static application_driver_buffer buffers[{nbuf}];
 static int marker(void) {{
@@ -274,7 +318,7 @@ int main(void) {{
   const application_driver_contexts *contexts = &ctx.dispatch;
   application_driver_state st = {{0}}, *state = &st;
   begin('B'); tx('\\n');
-  int m0 = marker();
+  uint64_t k0 = cycle(); int m0 = marker(); uint64_t k1 = cycle();
   __asm__ volatile("fence iorw,iorw" ::: "memory");
   uint64_t start = cycle();
 {"".join(block(c) for c in range(n))}
@@ -282,8 +326,10 @@ int main(void) {{
 done:;
   __asm__ volatile("fence iorw,iorw" ::: "memory");
   uint64_t end = cycle();
-  int m1 = marker();
+  uint64_t k2 = cycle(); int m1 = marker(); uint64_t k3 = cycle();
   begin('W'); h64(start); h64(end); h32((uint32_t)m0); h32((uint32_t)m1); tx('\\n');
+  /* Marker-launch mcycle brackets: align AutoCounter local cycles to mcycle. */
+  begin('K'); h64(k0); h64(k1); h64(k2); h64(k3); tx('\\n');
   if (failed_call != 0xffffffffu) {{ begin('F'); h32(3); h32(failed_call); h32((uint32_t)state->kernel_status); tx('\\n'); }}
   begin('A'); h64(cls_total[0]); h64(cls_total[1]); h64(gap_print); tx('\\n');
   begin('H'); h64(host.timings.load_ticks); h64(host.timings.start_ticks); h64(host.timings.wait_ticks);
@@ -292,7 +338,7 @@ done:;
 {checks}
 {incheck}
   begin('P'); tx('\\n');
-  for (uint32_t i = 0; i < {n}u; ++i) {{ h32(rec[i].total); h32(rec[i].wait); h32(rec[i].io); tx('\\n'); }}
+  for (uint32_t i = 0; i < {n}u; ++i) {{ h32((uint32_t)(rec[i].start >> 8)); h32(rec[i].total); h32(rec[i].wait); h32(rec[i].io); tx('\\n'); }}
   begin(failed_call == 0xffffffffu && !mismatches && !m0 && !m1 ? 'D' : 'E'); tx('\\n');
   return 0;
 }}
@@ -338,6 +384,10 @@ done:;
         "device_io_span": [lo, hi], "parameter_ports_loaded": len(ranges),
         "parameter_bytes_loaded": sum(b - a for a, b in merged),
         "regions": [{"name": r[0], "start": r[1], "end": r[2]} for r in regions],
+        "layout": "device_resident" if args.device_memory_map else "staged_hybrid",
+        "device_memory_map_sha256": sha(args.device_memory_map) if args.device_memory_map else None,
+        "device_buffers": device_entries,
+        "per_call_record": "start>>8 (relative to window start, 256-cycle units), total, wait, io (hex32 each)",
         "io": io, "c00_marker_words": list(C00_MARKER),
         "compile_flags": cmd[1:11],
         "pt_load": [{"start": a, "file_bytes": f, "mem_bytes": m} for a, f, m in loads],
