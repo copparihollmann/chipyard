@@ -28,12 +28,22 @@ The passive profiler is applied to generated FIRRTL by
 register that starts after the first compiler-profile C00 read and stops on the
 second. AutoCounter events report ROI cycles, the two C00 markers, eight
 compute-busy combinations indexed by `MXU0 + 2*MXU1 + 4*VPU`, two MXU
-data-busy counts, and MXU0/MXU1/VPU command counts. The event nodes are gated
+data-busy counts, and MXU0/MXU1/VPU command-valid cycle counts. The event nodes are gated
 in target logic; sampling the AutoCounter bridge is not used to define ROI.
 The compiler's DBG1 delta is the reference for the corrected ROI cycles; a
 run is valid only when the marker count is two and the corrected eight bins
 sum to DBG1. The overlay is a separate build variant, so the clean target
 remains available for cycle and output parity checks.
+
+The MXU bin bits use the taped-out RTL `computeBusy` signal, defined by the
+sequencers as `p0IsCompute || anyComputeInFlight`. `dataBusy` is a separate
+`pushBusy || popBusy` signal. The pinned npu-model's original MXU `busy_cycles`
+counts any live operation, including weight and activation push, compute, and
+pop. Those model and FireSim duties have different meanings. A provisional
+model compute-only replay is much closer, but its sampling edge and whole
+program window differ, so exact occupancy parity is not claimed. The raw
+AutoCounter fields named `*_cmd_issue` actually sample `io.cmd.valid`; they
+are valid cycles, not proven accepted issues.
 
 The first K32 metasim exposed a one-cycle boundary offset in the overlay:
 raw AutoCounter reported 475 cycles and raw bins `[121,94,0,0,260,0,0,0]`,
@@ -87,8 +97,13 @@ from the npu-model run, which used an explicit 0xCD fill across all 1 MiB.
 Its UART0 result is written after every output word passes: `K` means DBG1
 matches the supplied independent model delta, `J` means model+1, `X` means
 another DBG1 value, and `F` means a host check failed. A successful result
-continues with little-endian 32-bit DBG1 and INSTRET, so both counters are
-available even if the later HTIF stdout stalls. The raw and
+continues with two eight-digit ASCII hexadecimal words for DBG1 and INSTRET,
+then a newline, so both counters are available even if the later HTIF stdout
+stalls. The pinned FireSim UART0 bridge enqueues the previous `txData`
+register value on the eighth data bit and drops bit 7 of each byte. An earlier
+binary-payload diagnostic exposed this (`0x94` was captured as `0x14`); the
+ASCII payload uses seven-bit characters and leaves the in-flight FPGA builds
+unchanged. The raw and
 boundary-corrected AutoCounter bins must still be checked independently.
 `scripts/atlas-firesim-sparse-proof.py` validates those bins against exact
 DBG1, clean/profiled output and INSTRET parity, FASED transactions, and the

@@ -160,6 +160,7 @@ def main() -> None:
         "output_sha256": output["sha256"],
         "output_validated": True,
         "output_validated_words": output["word_count"],
+        "uart_transport": "ChipTop0 UART0 seven-bit-safe ASCII hex; pinned FireSim bridge drops byte bit 7",
         "target_cycles": corrected_cycles,
         "complete_workload_target_cycles": corrected_cycles,
         "instret": runs["candidate"]["instret"],
