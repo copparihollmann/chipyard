@@ -35,6 +35,10 @@ available_disk_kib=$(df -Pk "$task_dir" | awk 'NR==2 {print $4}')
 test "$available_disk_kib" -ge $((100 * 1024 * 1024))
 worker="$task_dir/build-source/scripts/atlas-firesim-vivado-worker.sh"
 test -x "$worker"
+compat_impl="$task_dir/build-source/scripts/atlas-firesim-vivado-implementation-2023.1.tcl"
+test -f "$compat_impl"
+compat_sha=$(sha256sum "$compat_impl" | awk '{print $1}')
+original_impl_sha=226a40204c0a77c4e64a4abe8457baafe17171499c9f539e5a492279427379d9
 
 for pair in 50:0-11 25:12-23 15:24-31,48-51; do
   mhz=${pair%%:*}
@@ -46,6 +50,12 @@ for pair in 50:0-11 25:12-23 15:24-31,48-51; do
   test -f "$job/build/design/FireSim-generated.implementation.xdc"
   grep -qx 'set jobs 12' "$job/build/scripts/platform_env.tcl"
   test ! -e "$job/build.exit"
+  impl="$job/build/scripts/implementation.tcl"
+  impl_sha=$(sha256sum "$impl" | awk '{print $1}')
+  case "$impl_sha" in "$original_impl_sha"|"$compat_sha") ;; *)
+    echo "Unexpected U250 implementation Tcl hash in $job: $impl_sha" >&2; exit 2;;
+  esac
+  cp "$compat_impl" "$impl"
   nohup "$worker" "$job" "$mhz" "$cpus" "$task_dir" "$mode" \
     > "$job/launcher.log" 2>&1 < /dev/null &
   printf '%s\n' "$!" > "$job/launcher.pid"

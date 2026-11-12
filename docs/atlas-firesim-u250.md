@@ -143,6 +143,31 @@ metasim continues. Their bitstreams and performance receipts remain
 unqualified until gates 3 and 4 pass; any defect requires rebuilding from
 corrected collateral.
 
+## Vivado 2023.1 implementation resume
+
+The first simultaneous 50/25/15 MHz as3 jobs all completed `synth_1` and
+then stopped before placement at `Common 17-110 Invalid property value` in
+the pinned U250 `strategy_CONGESTION` implementation Tcl. A property probe
+against the installed Vivado 2023.1 project showed that the empty
+`OPT_DESIGN.DIRECTIVE` and `POST_ROUTE_PHYS_OPT_DESIGN.DIRECTIVE` values are
+rejected. The run exposes the directive and extra-option properties under
+`STEPS.*.ARGS.*`; the original file uses the older names. The synthesized
+Atlas logic and DDR3/counter configuration are unaffected.
+
+`scripts/atlas-firesim-vivado-implementation-2023.1.tcl` preserves the pinned
+strategy and implementation/timing gates, uses the actual `ARGS` properties,
+and omits empty directives. The launch script copies it into each isolated
+job only after verifying the original `implementation.tcl` SHA-256
+`226a40204c0a77c4e64a4abe8457baafe17171499c9f539e5a492279427379d9`.
+For the first three jobs, `scripts/atlas-firesim-vivado-resume-2023.1.tcl`
+opens the existing project, checks `synth_1` completion, and runs only the
+implementation and post-implementation scripts.
+`scripts/atlas-firesim-vivado-resume-worker.sh` keeps the original 12-core
+affinity per job and records `resume.exit` separately from the original
+`build.exit=1`; the original failure logs are retained. A resumed bitstream
+remains unqualified until placement, routing, timing, and the runtime proof
+all pass.
+
 Until gate 3 passes, any receipt must leave
 `memory_path_proof.traffic_reaches_bridge=false`, and no result may be labeled
 `firesim_ddr3`. Use a distinct `memory_path_id` for this
