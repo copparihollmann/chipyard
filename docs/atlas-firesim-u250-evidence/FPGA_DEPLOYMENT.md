@@ -18,18 +18,30 @@ cycles are C00/DBG1 cycles and are reported independently of that host clock.
    shared-library resolution on the runtime host. Do not pair it with the
    later 25-event **metasim-only** DMA observer: that overlay has no U250
    bitstream in these three jobs.
+   The 15-event driver SHA256 is
+   `c9769d71d10ac5c465e36b5bdd60ff7c2d49772dac159a7522e969a52aaae5a3`.
+   Its `libriscv.so` and `libdwarf.so.1` are staged with it under the garden
+   task `.tmp/u250-runtime/`; the ELF's `$ORIGIN` RPATH resolves the adjacent
+   links, and `ldd` found no missing libraries there. Recheck `ldd` on a17.
 3. Copy each successful `.bit` and metadata into the managed garden task
    `.tmp/u250-bitstreams/` without altering the as3 source artifact. Preserve
    the `firesim.bit`/driver/host-ELF hashes through any later transfer.
 
 ## Runtime-host gate
 
-Verify a **physical `xcu250` U250** on the chosen PCIe host using inventory or
-Vivado hardware identification, then record its BDF/serial and ensure the slot
-is idle. Garden's `firesim-tailscale` host has two XDMA endpoints, but their
-existing bitstream headers identify `xcvu19p-fsvb3824-2-e`, a different part;
-it is not yet qualified for these U250 images. as1–as4 showed no Xilinx PCI
-device. No FPGA should be flashed solely from a generic XDMA PCI device ID.
+The true U250 runtime host is Millennium `a17`, accessible from garden. Its
+existing `fpga_db.json` identifies two `xcu250` slots: BDF `04:00.0`, serial
+`Xilinx/21330497N036A`, and BDF `09:00.0`, serial `Xilinx/21330497N008A`.
+Both existing slot bitstream headers say `xcu250-figd2104-2L-e`, matching our
+Vivado part. Recheck this inventory and active simulations immediately before
+programming, and select **one** BDF. These slots currently hold another
+user's bitstreams (the two existing slot files have SHA256
+`1411e18780306d9153a3b3c6d4851298adae7833f079803537e2ae27fc283dc7`);
+preserve their files and configuration, and record the selected slot's prior
+image/serial for restoration. Garden's separate
+`firesim-tailscale` host has `xcvu19p-fsvb3824-2-e` images and is incompatible
+with the U250 build. No FPGA should be flashed solely from a generic XDMA PCI
+device ID.
 
 Use the pinned FireSim Xilinx Alveo U250 run-farm flow to load the matched
 bitstream, map the chosen BDF, and run the matching driver. The installed
@@ -41,6 +53,14 @@ and `+autocounter-readrate=1000` with a per-run CSV path. Preserve UART,
 AutoCounter, FASED statistics, driver log, exact command, and bitstream/ELF
 hashes. A successful U250 run gets a new `configuration_id` and measured
 host rate; metasim receipts cannot be relabeled as hardware results.
+
+The a17 BDF-scoped `firesim-fpga-util.py --bitstream` path disconnects and
+reconnects PCIe and requires sudo; currently `sudo -n` requires a password.
+Its unprivileged `--serial` full-bit path warns that a warm reboot is needed
+and is insufficient for a guaranteed immediate PCIe run/restore. Do not
+program until the selected slot has a working privileged BDF rescan path or
+an operator available for that recovery. Verify the prior image's hash and
+the Atlas image's hash before either programming operation.
 
 ## Bounded test order
 
