@@ -34,6 +34,8 @@ def main() -> None:
                    help="JSON with numeric setup_wns_ns and hold_whs_ns")
     p.add_argument("--out-dir", type=Path, required=True)
     args = p.parse_args()
+    for name in ("bit", "mcs", "build_exit", "timing_receipt", "out_dir"):
+        setattr(args, name, getattr(args, name).resolve())
     if args.out_dir.exists():
         p.error("queue package output must be a fresh directory")
     if args.build_exit.read_text().strip() != "0":

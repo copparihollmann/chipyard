@@ -16,6 +16,8 @@ HOST_SHA = "c79787334ebb925ded72ddf1217decf01b997815c105e3cfc474afb4c8725da9"
 MANIFEST_SHA = "82e290c4c94f9dca8d9f5f29ec96922dee13be09eaf7763f556198992978cee7"
 PROGRAM_SHA = "8c7160ab7757e2293ad200620c17484725c15a6b39a9875eddcf2d898839b999"
 OUTPUT_SHA = "c0925900e4c72124ff290b6d379a6d18da3aab371de4f6b16dad3a61c2f0ca68"
+# Corrected eight-bin C00 ROI histogram of the 15-event physical K64 job 4051.
+K64_15EVENT_BINS = [15457, 188, 0, 0, 391, 0, 0, 0]
 DMA_EVENTS = (
     "atlas_dma_a_get32", "atlas_dma_a_put32", "atlas_dma_a_bad_size",
     "atlas_dma_a_bad_align", "atlas_dma_a_other_opcode", "atlas_dma_d_access_ack_data",
@@ -105,6 +107,8 @@ def main() -> None:
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     occupancy = module.counters(args.capture / "AUTOCOUNTERFILE0.csv", dbg1)
+    if occupancy["bins"] != K64_15EVENT_BINS:
+        raise ValueError("25-event corrected C00 bins differ from 15-event job 4051")
     events = dma_events(args.capture / "AUTOCOUNTERFILE0.csv")
     memory = fased(args.capture / "memory_stats0.csv")
     receipt = {
@@ -126,6 +130,8 @@ def main() -> None:
         "target_clock_hz": 500000000, "fpga_host_clock_hz": 15000000,
         "occupancy": occupancy,
         "boundary_correction": "one measured second-C00 idle-tail cycle removed from raw bin0",
+        "parity_with_15event_job_4051": {"dbg1": 16036, "instret": 105,
+                                         "corrected_bins": K64_15EVENT_BINS},
         "atlas_dma_roi_events": events,
         "atlas_dma_beat_bytes": 32,
         "compiled_dma_load_bytes": 6144,

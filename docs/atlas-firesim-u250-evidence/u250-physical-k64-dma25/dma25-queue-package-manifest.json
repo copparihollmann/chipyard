@@ -1,0 +1,78 @@
+{
+  "schema": "atlas.firesim.u250_dma25_queue_package.v1",
+  "hardware": "garden U250 Xilinx/21320733400TA BDF 42:00.0",
+  "source_generated_sv_sha256": "11abaa2e0a983033ac0e5179519bfc7f35f9a3e7182b731adfdc7fb91efbf2e3",
+  "observer_events": 25,
+  "fpga_host_clock_hz": 15000000,
+  "target_clock_hz": 500000000,
+  "timing": {
+    "schema": "atlas.firesim.u250_dma25_final_timing.v1",
+    "evidence_scope": "final Vivado 2023.1 post-route reports after build.exit=0; not intermediate route slack",
+    "as3_job": "/scratch/copparihollmann/tasks/atlas-firesim-u250/u250_15_dma25",
+    "source_generated_sv_sha256": "11abaa2e0a983033ac0e5179519bfc7f35f9a3e7182b731adfdc7fb91efbf2e3",
+    "setup_wns_ns": 0.052,
+    "setup_tns_ns": 0.0,
+    "hold_whs_ns": 0.009,
+    "hold_ths_ns": 0.0,
+    "timing_constraints_met_declared": true,
+    "drc_complete": true,
+    "bitstream_drc": {
+      "errors": 0,
+      "warnings": 675
+    },
+    "route_status_routing_errors": 0,
+    "bitgen_complete": true,
+    "mcs_write_cfgmem_complete": true,
+    "build_exit": "0",
+    "clock_ip_requested_out_mhz": 15,
+    "target_part": "xcu250-figd2104-2L-e",
+    "bit_sha256": "523f568fd1012359582d102e9093b44c8499d95d6a995878cd7788a42dda580d",
+    "mcs_sha256": "d602d7a43867b6e2ad709d6ea11e0de4d572bd3e62c3906d713821e9fb2d58ef",
+    "evidence_sha256": {
+      "final_timing_summary.rpt": "596c7b6d99febb1b500bbf43e55bafbdf2baee998cec017405f71d71d107b53d",
+      "overall_fpga_top_timing_summary_routed.rpt": "9d0573a75c679c19c4b255c4c75f3528458a182f4de0ec0175b19a9abfe08871",
+      "runme.log": "6171bed407eeb732861450130ff63a6c0aeb68564b894f6f13fca57cd5cabe81",
+      "overall_fpga_top_drc_routed.rpt": "dfba66723550dc1b5018d1f9d6b8a0ddd048997af13bd2fc41c997b58e1903ed",
+      "overall_fpga_top_route_status.rpt": "9b00a4ce07a1302ed694032e594b4277aabcd771b4fdef8012e528a3a025ed83",
+      "input-manifest.txt": "aa76409d68ef28a7ee2c29d4c354430c05330243405b5f0ede38e4cc06659a87",
+      "build.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "clk_wiz.xci": "7670e0bb93f18028dc99f82a8d25473262a99412a9d8f79b170770ccc96ff154",
+      "build.log.tail": "70ead45c6cceeda3cf64578a4a00c8a2c095197379af8a9d7667b40f044abe6f"
+    },
+    "notes": "Vivado also warned of methodology critical violations (same report class as the qualified 15-event build); bitstream DRC 0 errors."
+  },
+  "files": {
+    "bit": {
+      "path": "/scratch/agustin/chipyard/tasks/atlas-firesim-u250/.tmp/u250-dma25-final/firesim.bit",
+      "sha256": "523f568fd1012359582d102e9093b44c8499d95d6a995878cd7788a42dda580d"
+    },
+    "mcs": {
+      "path": "/scratch/agustin/chipyard/tasks/atlas-firesim-u250/.tmp/u250-dma25-final/firesim.mcs",
+      "sha256": "d602d7a43867b6e2ad709d6ea11e0de4d572bd3e62c3906d713821e9fb2d58ef"
+    },
+    "bitstream_tar": {
+      "path": "/scratch/agustin/chipyard/tasks/atlas-firesim-u250/.tmp/u250-queue-dma25/firesim-u250-15-dma25.tar.gz",
+      "sha256": "eedf6043b8614499069a21e8844cbbd9d392cdbc1100c19b0983165855890a31"
+    },
+    "driver_tar": {
+      "path": "/scratch/agustin/chipyard/tasks/atlas-firesim-u250/.tmp/u250-queue/atlas-driver-dma25.tar.gz",
+      "sha256": "df9492181e4683b24f673551f559bec0e8e6d61f8a4891837a85445518355173"
+    },
+    "driver_binary": {
+      "path": "/scratch/agustin/chipyard/tasks/atlas-firesim-u250/.tmp/u250-runtime/FireSim-xilinx_alveo_u250.dma25",
+      "sha256": "e20284691f5e4d9270e0f8474f8e1c8bd2a627f0e42a4dc285b2990071593280"
+    },
+    "hwdb": {
+      "path": "/scratch/agustin/chipyard/tasks/atlas-firesim-u250/.tmp/u250-queue-dma25/atlas_ee290_u250_15mhz_dma25.hwdb.yaml",
+      "sha256": "e142e28f91d6513732e3b15b8c22ef80745d61715d0df30e1420d9d49779852c"
+    },
+    "metadata": {
+      "path": "/scratch/agustin/chipyard/tasks/atlas-firesim-u250/.tmp/u250-queue-dma25/metadata",
+      "sha256": "1e1955c167baaee9431f80fb703b80d2e81c3415036b77f44b34e114d50a748f"
+    },
+    "timing_receipt": {
+      "path": "/scratch/agustin/chipyard/tasks/atlas-firesim-u250/.tmp/u250-dma25-final/timing-final.json",
+      "sha256": "31520a34472dde9b19e3471a1f7091fcf3338e049c7d9a314b3636fff40742cd"
+    }
+  }
+}
