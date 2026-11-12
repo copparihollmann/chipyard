@@ -22,9 +22,12 @@ removing exactly one bin-0 cycle per case gives bins summing to each DBG1 value.
 
 The MXU1 case has 737,280 source-valid MACs and 753,664 issued padded MACs.
 The VPU case has 327,680 source-valid BF16 lane operations. These work counts
-come from the source and compiler manifest. A calibrated sustained-work peak
-for MXU1 or this mixed VPU operation sequence has not been established, so
-the busy percentages above are RTL occupancy, not useful-throughput claims.
+come from the source and compiler manifest. Pinned RTL gives the VPU 16 lanes,
+including 16 parallel `TanhRec` lanes and LUT ports; its structural nominal
+useful-work fraction for this case is `327680/(16×30045) = 68.16%`. This is a
+nominal issue-capacity bound, not a measured sustained peak. MXU1 useful-work
+rate also remains uncalibrated. The 31.21% and 69.66% values in the table are
+RTL occupancy, which counts time active rather than source-valid work.
 
 Both diagnostics have zero direct Atlas DMA/DRAM traffic. Rocket staged
 2,680,088 VMEM/IMEM bytes outside the Atlas DBG1 intervals; the staging-write
