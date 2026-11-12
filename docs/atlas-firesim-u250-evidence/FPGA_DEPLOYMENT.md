@@ -22,7 +22,7 @@ cycles are C00/DBG1 cycles and are reported independently of that host clock.
    `c9769d71d10ac5c465e36b5bdd60ff7c2d49772dac159a7522e969a52aaae5a3`.
    Its `libriscv.so` and `libdwarf.so.1` are staged with it under the garden
    task `.tmp/u250-runtime/`; the ELF's `$ORIGIN` RPATH resolves the adjacent
-   links, and `ldd` found no missing libraries there. Recheck `ldd` on a17.
+   links, and `ldd` found no missing libraries on Garden.
 3. Copy each successful `.bit` and metadata into the managed garden task
    `.tmp/u250-bitstreams/` without altering the as3 source artifact. Preserve
    the `firesim.bit`/driver/host-ELF hashes through any later transfer.
@@ -56,10 +56,8 @@ The first package lives in managed task `.tmp/u250-queue/`: a standard
 FRFCFS sg093 DDR3 timing parameters, `+max-cycles=100000000`, and a 1000-cycle
 AutoCounter read rate. Queue job `4044` failed in config parsing before any
 flash because the task source copy lacked `config_build_recipes.yaml`.
-That file was added from the pinned FireSim sample; job `4045` is the retried
-bounded hardware smoke. Preserve its queue stdout/stderr, UART,
-AutoCounter/FASED CSVs, exact command, and hashes. Until output, DBG1/C01,
-8-bin, and queue completion checks pass, it is only an attempted hardware run.
+That file was added from the pinned FireSim sample. The queue job history and
+the first qualified physical result are recorded below.
 
 Each U250 run receives a distinct `configuration_id` and measured host rate.
 Golden Gate/Verilator metasim receipts cannot be relabeled as hardware results.
@@ -97,3 +95,40 @@ finish after complete UART and counters, preserve the complete evidence before
 stopping that run. A resident diagnostic, a source-derived DRAM tile, and a
 full SmolVLA action chunk are distinct coverage scopes; only measured source
 phases contribute to each respective latency claim.
+
+## Physical Garden U250 status, 2026-11-11
+
+Queue jobs `4044` and `4045` failed before FPGA programming. Job `4046`
+programmed the card, then stopped at a task-local sudo-helper version
+mismatch; all eleven helpers now match the installed Garden versions without
+changing installed files. Job `4047` completed infrasetup but failed a
+consumed-ELF filename check before running the simulator. Job `4048` ran the
+compiler-generated K32 image and emitted UART `J`, which the pinned ELF writes
+only after checking all 512 output words, DBG1=474, and C01=46. Its
+AutoCounter file was not archived because the workload JSON used a lowercase
+glob. The exact uppercase output glob is now `AUTOCOUNTERFILE*.csv`.
+
+Job `4049` proved a 50-million-target-cycle startup bound is too short: no
+C00 marker appeared. Job `4050` repeated the unchanged K32 ELF and bitstream
+with the original 500-million-target-cycle bound. Its archived AutoCounter
+CSV reports first C00 at local target cycle 100,404,000, two C00 markers,
+raw ROI 475 cycles and bins `[121,94,0,0,260,0,0,0]`. The independently
+verified single idle-tail boundary correction yields 474 DBG1 cycles and
+bins `[120,94,0,0,260,0,0,0]`; MXU0/MXU1/VPU command issues are `5/0/4`.
+The task-local physical receipt and raw CSV are in
+`.tmp/physical-u250/4050/`, with the compact receipt copied beside this
+document. The simulator timed out later in HTIF stdout/exit; its UART output
+and Atlas ROI passed. Queue `DONE` is a control-plane result, not evidence of
+a clean target exit. K32 has no direct Atlas DMA and does not qualify DDR3
+kernel throughput.
+
+The source-derived K64 DRAM workload is queue job `4051` on the same 15-event
+bitstream; its physical result remains pending. A separate 15 MHz U250 build
+of the previously metasim-qualified 25-event passive DMA observer was launched
+on as3 in `u250_15_dma25/`, pinned generated-SV SHA
+`11abaa2e0a983033ac0e5179519bfc7f35f9a3e7182b731adfdc7fb91efbf2e3`,
+with exactly 12 logical CPUs. It preserves the 15-event 15/25/50 MHz builds
+and does not edit taped-out Atlas functional RTL. The 25-event bitstream is
+not yet available. On the 15-event image, the eight bins measure MXU0/MXU1/VPU
+compute-busy overlap inside DBG1; DMA A/D and FASED whole-host transaction
+counts are not available from the current physical K32 capture.
