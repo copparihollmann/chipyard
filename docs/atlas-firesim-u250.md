@@ -30,10 +30,22 @@ second. AutoCounter events report ROI cycles, the two C00 markers, eight
 compute-busy combinations indexed by `MXU0 + 2*MXU1 + 4*VPU`, two MXU
 data-busy counts, and MXU0/MXU1/VPU command counts. The event nodes are gated
 in target logic; sampling the AutoCounter bridge is not used to define ROI.
-The compiler's DBG1 delta is the reference for `atlas_roi_cycles`, and a run
-is valid only when the marker count is two and the eight bins sum to that
-delta. The overlay is a separate build variant, so the clean target remains
-available for cycle and output parity checks.
+The compiler's DBG1 delta is the reference for the corrected ROI cycles; a
+run is valid only when the marker count is two and the corrected eight bins
+sum to DBG1. The overlay is a separate build variant, so the clean target
+remains available for cycle and output parity checks.
+
+The first K32 metasim exposed a one-cycle boundary offset in the overlay:
+raw AutoCounter reported 475 cycles and raw bins `[121,94,0,0,260,0,0,0]`,
+while both clean and instrumented host programs reported DBG1=474 and
+INSTRET=46 after comparing all 512 output words. The second C00 read is
+placed after `atlas.complete`; its extra raw sample is idle. The receipt
+keeps raw counts and explicitly subtracts one from bin 0 and ROI cycles,
+yielding 474 and bins `[120,94,0,0,260,0,0,0]`. The correction requires
+exactly two markers, a nonzero raw idle bin, and corrected parity with DBG1.
+`scripts/atlas-firesim-k32-proof.py` enforces those gates and records both
+clean and profiled FASED transactions. Apply the same correction to another
+compiler image only after independent DBG1/AutoCounter parity is demonstrated.
 
 The intended platform config is
 `FRFCFS16GBQuadRank_WithAutoCounter_BaseXilinxAlveoU250Config`: FASED DDR3,
