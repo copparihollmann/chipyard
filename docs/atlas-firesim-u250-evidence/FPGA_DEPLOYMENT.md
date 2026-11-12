@@ -29,38 +29,40 @@ cycles are C00/DBG1 cycles and are reported independently of that host clock.
 
 ## Runtime-host gate
 
-The true U250 runtime host is Millennium `a17`, accessible from garden. Its
-existing `fpga_db.json` identifies two `xcu250` slots: BDF `04:00.0`, serial
-`Xilinx/21330497N036A`, and BDF `09:00.0`, serial `Xilinx/21330497N008A`.
-Both existing slot bitstream headers say `xcu250-figd2104-2L-e`, matching our
-Vivado part. Recheck this inventory and active simulations immediately before
-programming, and select **one** BDF. These slots currently hold another
-user's bitstreams (the two existing slot files have SHA256
-`1411e18780306d9153a3b3c6d4851298adae7833f079803537e2ae27fc283dc7`);
-preserve their files and configuration, and record the selected slot's prior
-image/serial for restoration. Garden's separate
-`firesim-tailscale` host has `xcvu19p-fsvb3824-2-e` images and is incompatible
-with the U250 build. No FPGA should be flashed solely from a generic XDMA PCI
-device ID.
+Garden is the shared FireSim U250 runtime host. Its system inventory
+`/opt/firesim-db.json` names a single `xcu250_0`: serial
+`Xilinx/21320733400TA`, BDF `42:00.0`. The root-owned
+`/usr/local/bin/firesim-queue` service runs as the authorized FireSim runner
+and serializes all Garden FPGA jobs. The `agustin` account belongs to the
+`firesim` submission group. Read-only queue job `4043` evidence shows a
+successful `runworkload-full` flash of `localhost` slot 0 at that exact BDF,
+followed by run and teardown. Millennium `a17` has two separate U250 cards
+with another user's images; **do not use those cards for this task**.
 
-Use the pinned FireSim Xilinx Alveo U250 run-farm flow to load the matched
-bitstream, map the chosen BDF, and run the matching driver. The installed
-`firesim-fpga-util.py` programs an FPGA and rebinds PCIe; run it only after the
-part/BDF check and with the selected slot. Stage in an isolated task directory,
-leaving other users' bitstreams and run directories intact. The driver needs
-the same FRFCFS timing plusargs as metasim (`.tmp/ddr3-16g-4r-500mhz.plusargs`)
-and `+autocounter-readrate=1000` with a per-run CSV path. Preserve UART,
-AutoCounter, FASED statistics, driver log, exact command, and bitstream/ELF
-hashes. A successful U250 run gets a new `configuration_id` and measured
-host rate; metasim receipts cannot be relabeled as hardware results.
+Use only `firesim-queue runworkload-full` on Garden, with a one-entry immutable
+HWDB artifact, explicit `--hw-config`, SHA-pinned bitstream/driver archives and
+ELF, declared `sim_slot_0` consumed files, a low-priority bounded timeout,
+and the task-local FireSim source/deploy tree. The queue owns the whole
+`kill → infrasetup → runworkload → kill` lifecycle and defers cancellation
+while a flash is in progress. Never call `firesim-fpga-util.py` or standalone
+`firesim infrasetup` for this shared card. A successful queue teardown kills
+the simulator but does not restore the previous FPGA image; that is the normal
+shared-card queue contract. Previous user bitstream files remain intact.
 
-The a17 BDF-scoped `firesim-fpga-util.py --bitstream` path disconnects and
-reconnects PCIe and requires sudo; currently `sudo -n` requires a password.
-Its unprivileged `--serial` full-bit path warns that a warm reboot is needed
-and is insufficient for a guaranteed immediate PCIe run/restore. Do not
-program until the selected slot has a working privileged BDF rescan path or
-an operator available for that recovery. Verify the prior image's hash and
-the Atlas image's hash before either programming operation.
+The first package lives in managed task `.tmp/u250-queue/`: a standard
+`xilinx_alveo_u250/{firesim.bit,firesim.mcs,metadata}` tar, a matched
+15-event driver bundle, one-entry HWDB, runtime YAML targeting Garden
+`localhost`, and a K32 workload JSON. The runtime YAML passes the pinned
+FRFCFS sg093 DDR3 timing parameters, `+max-cycles=100000000`, and a 1000-cycle
+AutoCounter read rate. Queue job `4044` failed in config parsing before any
+flash because the task source copy lacked `config_build_recipes.yaml`.
+That file was added from the pinned FireSim sample; job `4045` is the retried
+bounded hardware smoke. Preserve its queue stdout/stderr, UART,
+AutoCounter/FASED CSVs, exact command, and hashes. Until output, DBG1/C01,
+8-bin, and queue completion checks pass, it is only an attempted hardware run.
+
+Each U250 run receives a distinct `configuration_id` and measured host rate.
+Golden Gate/Verilator metasim receipts cannot be relabeled as hardware results.
 
 ## Bounded test order
 
