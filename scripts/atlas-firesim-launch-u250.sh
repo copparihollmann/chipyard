@@ -1,16 +1,27 @@
 #!/usr/bin/env bash
-# Launch the 50/25/15 MHz U250 build triplet together after runtime gates pass.
+# Launch the 50/25/15 MHz U250 build triplet together.
 set -euo pipefail
 task_dir=${1:?as3 task directory required}
 proof=${2:?runtime qualification JSON required}
+mode=${3:-qualified}
+case "$mode" in qualified|--provisional) ;; *) echo "Unknown launch mode: $mode" >&2; exit 2;; esac
 
-python3 - "$proof" <<'PY'
+python3 - "$proof" "$mode" <<'PY'
 import json, sys
 p = json.load(open(sys.argv[1]))
-required = (
-    'fased_bridge_present', 'traffic_reaches_bridge', 'timing_model_applied',
-    'atlas_roi_parity', 'clean_profile_parity', 'output_parity',
-)
+if sys.argv[2] == '--provisional':
+    required = (
+        'fased_bridge_present', 'tsi_bridge_present',
+        'atlas_core_hash_matched', 'goldengate_clean_profiled_passed',
+        'fased_runtime_initialized',
+    )
+    if p.get('qualification_status') != 'provisional' or p.get('target_reads', 0) <= 0:
+        raise SystemExit('Provisional gate needs positive FASED reads and explicit provisional status')
+else:
+    required = (
+        'fased_bridge_present', 'traffic_reaches_bridge', 'timing_model_applied',
+        'atlas_roi_parity', 'clean_profile_parity', 'output_parity',
+    )
 missing = [key for key in required if p.get(key) is not True]
 if missing:
     raise SystemExit('Vivado launch gate failed: ' + ', '.join(missing))
@@ -35,7 +46,7 @@ for pair in 50:0-11 25:12-23 15:24-31,48-51; do
   test -f "$job/build/design/FireSim-generated.implementation.xdc"
   grep -qx 'set jobs 12' "$job/build/scripts/platform_env.tcl"
   test ! -e "$job/build.exit"
-  nohup "$worker" "$job" "$mhz" "$cpus" "$task_dir" \
+  nohup "$worker" "$job" "$mhz" "$cpus" "$task_dir" "$mode" \
     > "$job/launcher.log" 2>&1 < /dev/null &
   printf '%s\n' "$!" > "$job/launcher.pid"
   printf 'launched host_mhz=%s pid=%s cpus=%s dir=%s\n' "$mhz" "$!" "$cpus" "$job"

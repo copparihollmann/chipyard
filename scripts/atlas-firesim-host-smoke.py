@@ -68,6 +68,11 @@ static int fail(const char *where, unsigned actual, unsigned expected) {
     body = """int main(void) {
   const uintptr_t scratch = 0x90000000u;
   wr(scratch, 0x51a7c0deu);
+  // Force the scratch line out of a write-back D-cache before reading it.
+  // A fence alone orders CPU operations but need not issue an AXI write.
+  for (unsigned i = 1; i <= 32; ++i) {
+    wr(scratch + (uintptr_t)i * 0x4000u, 0x51a7c0deu ^ i);
+  }
   asm volatile("fence rw,rw" ::: "memory");
   if (rd(scratch) != 0x51a7c0deu) return fail("ddr3", rd(scratch), 0x51a7c0deu);
   printf("DDR3_RW_OK\\n");

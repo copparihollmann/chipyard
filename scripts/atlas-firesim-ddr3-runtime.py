@@ -55,7 +55,11 @@ def main() -> None:
         "tWR": tck("TWR"),
         "tWTR": tck("TWTR"),
     }
-    plusargs = "".join(f"+mm_dramTimings_{name}_0={value}\n" for name, value in timings.items())
+    # The bridge treats any explicit register override as a complete runtime
+    # configuration unless this nullary plusarg permits the elaborated
+    # non-timing defaults (address mapping, queues, backend latency) to stand.
+    plusargs = "+mm_useHardwareDefaultRuntimeSettings_0\n"
+    plusargs += "".join(f"+mm_dramTimings_{name}_0={value}\n" for name, value in timings.items())
     args.plusargs_out.write_text(plusargs)
     manifest = {
         "model": "FASED_DDR3_FRFCFS",
@@ -72,6 +76,7 @@ def main() -> None:
         "max_outstanding_reads": 32,
         "max_outstanding_writes": 32,
         "timings_target_cycles": timings,
+        "non_timing_registers": "elaborated_hardware_defaults",
         "micron_json_sha256": hashlib.sha256(raw).hexdigest(),
         "plusargs_sha256": hashlib.sha256(plusargs.encode()).hexdigest(),
     }

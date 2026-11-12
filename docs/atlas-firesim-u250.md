@@ -46,7 +46,10 @@ the simulated memory clock. The pinned FireSim runtime-config generator throws
 `must be inside Builder context` before accepting parameters. Use
 `scripts/atlas-firesim-ddr3-runtime.py` to derive explicit timing plusargs
 from the bundled Micron 4096Mb x8 `sg093` JSON. The generated manifest records
-the source and plusarg hashes; pass those plusargs to every simulator run.
+the source and plusarg hashes; pass those plusargs to every simulator run. The
+first plusarg permits FASED to retain its elaborated non-timing defaults while
+the explicit DDR3 timing registers are overridden. Without it, FASED rejects
+the partial register set before simulation starts.
 
 `scripts/atlas-firesim-host-smoke.py` converts the compiler-generated K32
 board fixture to a RISC-V host test. Compile its generated C with the pinned
@@ -69,6 +72,14 @@ image, separate from physical board use.
    identical output, target cycles, instruction count, and stable memory
    transaction behavior. Then launch isolated 50/25/15 MHz Vivado jobs
    concurrently, each with a 12-logical-CPU affinity and `set jobs 12`.
+
+The launcher also accepts `--provisional` after a JSON evidence file when
+Golden Gate and byte-level AtlasCore parity pass, TSI and FASED bridges exist,
+FASED initializes its DDR3 timing registers, and target reads are observed.
+This starts the three independent synthesis candidates while a slow UART-TSI
+metasim continues. Their bitstreams and performance receipts remain
+unqualified until gates 3 and 4 pass; any defect requires rebuilding from
+corrected collateral.
 
 Until gate 3 passes, any receipt must leave
 `memory_path_proof.traffic_reaches_bridge=false`, and no result may be labeled

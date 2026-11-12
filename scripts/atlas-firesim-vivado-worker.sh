@@ -5,6 +5,7 @@ job_dir=${1:?job directory required}
 mhz=${2:?frequency MHz required}
 cpus=${3:?CPU affinity required}
 task_dir=${4:?task directory required}
+launch_mode=${5:-qualified}
 
 case "$mhz:$cpus" in
   50:0-11|25:12-23|15:24-31,48-51) ;;
@@ -14,7 +15,7 @@ esac
 vivado_dir=/ecad/tools/xilinx/Vivado/2023.1/bin
 export PATH="$vivado_dir:$PATH"
 printf 'running\n' > "$job_dir/build.exit"
-printf 'started=%s host_mhz=%s logical_cpus=%s\n' "$(date -Is)" "$mhz" "$cpus" > "$job_dir/status.txt"
+printf 'started=%s host_mhz=%s logical_cpus=%s launch_mode=%s\n' "$(date -Is)" "$mhz" "$cpus" "$launch_mode" > "$job_dir/status.txt"
 set +e
 taskset -c "$cpus" \
   "$task_dir/build-source/sims/firesim/platforms/xilinx_alveo_u250/build-bitstream.sh" \
