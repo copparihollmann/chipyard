@@ -109,6 +109,16 @@ boundary-corrected AutoCounter bins must still be checked independently.
 DBG1, clean/profiled output and INSTRET parity, FASED transactions, and the
 Merlin blob hashes. Its receipt reports host staging writes separately and
 marks the 1 MiB VMEM fill and DDR3-streamed layer latency unqualified.
+After qualification, `scripts/atlas-firesim-sparse-measurement.py` converts
+the proof and Merlin sparse manifest to the shared
+`atlas.smolvla.measurement.v1` receipt using
+`docs/atlas-n128-diagnostic-workload.json`. Both baseline and lookahead are
+separate configurations of the single `gate_n128.complete` diagnostic, so
+they cannot fill a whole action chunk. The receipt records logical host
+staging bytes with unmeasured transfer seconds, `transfer_timing_qualified:
+false`, and zero direct Atlas DRAM/DMA bytes inside the DBG1 kernel window.
+FASED DDR3 transactions for the host remain separate. Metasim has no FPGA
+host-clock measurement; no 50/25/15 MHz value may be used as the Atlas clock.
 
 ## Required gates before Vivado launch
 
