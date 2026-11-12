@@ -41,6 +41,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--manifest", type=Path, required=True)
     parser.add_argument("--output-c", type=Path, required=True)
+    parser.add_argument("--reference-dbg1", type=int, required=True,
+                        help="Independent npu-model DBG1 delta for UART result marker")
     args = parser.parse_args()
     manifest = json.loads(args.manifest.read_text())
     if manifest.get("schema") != "merlin.atlas_sparse_resident_loader.v1":
@@ -83,7 +85,17 @@ def main() -> None:
 #define IMEM_BASE ((uintptr_t)0x00020000u)
 static inline uint32_t rd(uintptr_t addr) { return *(volatile uint32_t *)addr; }
 static inline void wr(uintptr_t addr, uint32_t value) { *(volatile uint32_t *)addr = value; }
+static void uart_marker(char marker) {
+  const uintptr_t uart = 0x10020000u;
+  wr(uart + 0x18u, 4340u); // 500 MHz peripheral clock / 115200 baud.
+  wr(uart + 0x08u, 1u);
+  for (unsigned i = 0; i < 100000; ++i) {
+    if (!(rd(uart) & 0x80000000u)) break;
+  }
+  wr(uart, (uint32_t)(unsigned char)marker);
+}
 static int fail(const char *where, unsigned index, unsigned actual, unsigned expected) {
+  uart_marker('F');
   printf("FAIL %s[%u] got=%08x expected=%08x\\n", where, index, actual, expected);
   return 1;
 }
@@ -113,6 +125,10 @@ int main(void) {{
     uint32_t actual = rd(VMEM_BASE + 0x{out_addr:x}u + 4*i);
     if (actual != expected_words[i]) return fail("atlas_output", i, actual, expected_words[i]);
   }}
+  // K: output valid and DBG1 matches model; J: output valid, DBG1 is +1.
+  // X: output valid, another DBG1 value. F is emitted by fail().
+  uart_marker(cycles == {args.reference_dbg1}u ? 'K' :
+              cycles == {args.reference_dbg1 + 1}u ? 'J' : 'X');
   printf("ATLAS_SPARSE_OK DBG1=%u INSTRET=%u POLLS=%u\\n", cycles, instret, polls);
   return 0;
 }}

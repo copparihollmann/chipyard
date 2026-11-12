@@ -78,12 +78,16 @@ DBG1 value and clean/profiled output parity.
 
 For the pinned Merlin/TorchAO N128 quantized-chain workload, use
 `scripts/atlas-firesim-sparse-host.py --manifest <Merlin sparse-loader manifest>
---output-c <task-tmp C file>`. It checks all blob hashes and the 64 KiB IMEM /
+--reference-dbg1 <independent model delta> --output-c <task-tmp C file>`. It checks all blob hashes and the 64 KiB IMEM /
 1 MiB VMEM bounds, then emits host code that writes the compiler image and
 only the declared VMEM regions and verifies every declared output word. The
 current sparse fixture has 11,424 IMEM bytes, 94,208 activation bytes, 94,208
 weight bytes, and 16,384 output bytes. It does not claim the full-VMEM hash
 from the npu-model run, which used an explicit 0xCD fill across all 1 MiB.
+Its UART0 result marker is written after every output word passes: `K` means
+DBG1 matches the supplied independent model delta, `J` means model+1, `X`
+means another DBG1 value, and `F` means a host check failed. The raw and
+boundary-corrected AutoCounter bins must still be checked independently.
 
 ## Required gates before Vivado launch
 
