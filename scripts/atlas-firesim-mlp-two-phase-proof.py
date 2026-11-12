@@ -143,6 +143,8 @@ def main() -> None:
     parser.add_argument("--manifest", required=True, type=Path)
     parser.add_argument("--run-name", default="run-mlp-two-phase")
     parser.add_argument("--variant", default="interleaved", choices=("interleaved", "prefetch"))
+    parser.add_argument("--host-elf", type=Path)
+    parser.add_argument("--host-source", type=Path)
     parser.add_argument("--out", required=True, type=Path)
     args = parser.parse_args()
     if not re.fullmatch(r"[a-z0-9-]+", args.run_name):
@@ -160,9 +162,16 @@ def main() -> None:
     evidence = {"compiler_manifest": sha(args.manifest),
                 "model_receipt": manifest["model_receipt_sha256"],
                 "fased_header": sha(header), "ddr3_plusargs": timing_sha}
+    host_elf = args.host_elf or tmp / "mlp-two-phase-host.riscv"
+    host_source = args.host_source or tmp / "mlp-two-phase-host.c"
+    evidence["host_elf"] = sha(host_elf)
+    evidence["host_source"] = sha(host_source)
     runs = {}
     for mode in ("candidate", "clean"):
         run = tmp / f"{args.run_name}-{mode}"
+        command_path = run / "command.txt"
+        if str(host_elf) not in command_path.read_text():
+            raise ValueError(f"Unexpected host ELF in {mode} simulator command")
         log_path = run / "sim.log"
         log = log_path.read_text(errors="replace")
         if "+mm_useHardwareDefaultRuntimeSettings_0" not in log or "Commencing simulation." not in log:
@@ -176,6 +185,7 @@ def main() -> None:
         item["host_exit_observed"] = (run / "sim.exit").exists()
         runs[mode] = item
         evidence[f"{mode}_log"] = sha(log_path)
+        evidence[f"{mode}_command"] = sha(command_path)
         evidence[f"{mode}_uart"] = sha(uart_path)
         evidence[f"{mode}_fased"] = sha(fased_path)
     if runs["candidate"] != {**runs["clean"], "host_exit_observed": runs["candidate"]["host_exit_observed"]}:
@@ -202,6 +212,7 @@ def main() -> None:
         "quantization_id": manifest["quantization_id"],
         "source_abi_sha256": manifest["source_abi_sha256"],
         "source_model_receipt_sha256": manifest["model_receipt_sha256"],
+        "host_elf_sha256": evidence["host_elf"],
         "input_hash_scope": "zero-filled 1MiB VMEM plus phase0 sparse writes; modeled state only, no on-target full-memory readback",
         "model_prelaunch_full_vmem_sha256": phases[0]["prelaunch_full_vmem_sha256"],
         "full_prelaunch_vmem_hash_verified_on_host": False,
