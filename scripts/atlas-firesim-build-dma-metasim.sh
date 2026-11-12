@@ -26,6 +26,7 @@ PY
 source "$task_root/build-source/env.sh"
 export VERILATOR_ROOT="$tmp/verilator-root"
 export JAVA_TOOL_OPTIONS="-Xmx24G -Xss8M -Djava.io.tmpdir=$tmp"
+export CPATH="/scratch/copparihollmann/tasks/u250-indexer-as3-validation/dim16-env/include:${CPATH:-}"
 cd "$task_root/build-source/sims/firesim/sim"
 taskset -c 32-47 make \
   PLATFORM=xilinx_alveo_u250 \
