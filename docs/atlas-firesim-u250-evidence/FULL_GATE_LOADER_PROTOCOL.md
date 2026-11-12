@@ -152,3 +152,53 @@ completed teardown and released the slot. The SHA-bound compact receipt is
 `u250-physical-full-gate-prefix2/receipt.json`; raw AutoCounter CSV/UART
 remain in task `.tmp/physical-u250/4054/`. The 32-launch physical run is
 still a separate gate.
+
+## Complete physical gate, queue job 4055
+
+The same source packet and 15-event 15 MHz U250 bitstream then ran all
+**32** compiler-produced N64 group programs in 14/14/4 phase order. The
+SHA-pinned host ELF was
+`42aa992ecd46249047de9a9aaaa220ce9b538c7098c252792828834a9507f997`.
+It initialized 1 MiB VMEM once to `0xCD`, staged activation and the A5
+output sentinel once, uploaded the three immutable FP8 weight phases, and
+kept all Atlas-produced output tiles in VMEM. It reloaded IMEM per program;
+after each ECALL it verified exact DBG1/C01, all four independent output
+tiles, and every protected VMEM word from `0x800` through `0xfffff`.
+No model VMEM snapshot was written between launches.
+
+UART emitted exactly 32 `G` success records and final `Z` with **365,280
+DBG1 target cycles** and **46,260 C01 instructions**, matching the two-seed
+profiled same-core model. The host declared 3,097,424 VMEM/IMEM write bytes
+and reported 0x107F28E Rocket `mcycle` ticks around those writes. Its
+readbacks, queue setup and Atlas kernel cycles are separate costs. Exactly
+64 compiler C00 markers were sampled. Every group independently had raw
+ROI=11,416 and corrected ROI=DBG1=11,415 with one measured idle tail in
+bin0. Summed corrected eight-bin histogram:
+
+| Bin index | Active units | Target cycles |
+| ---: | --- | ---: |
+| 0 | none | 48,032 |
+| 1 | MXU0 | 116,032 |
+| 2 | MXU1 | 0 |
+| 3 | MXU0 + MXU1 | 0 |
+| 4 | VPU | 63,488 |
+| 5 | MXU0 + VPU | 137,728 |
+| 6 | MXU1 + VPU | 0 |
+| 7 | MXU0 + MXU1 + VPU | 0 |
+
+Thus physical RTL MXU0 `computeBusy` was **253,760/365,280 = 69.47%**;
+VPU `busy` was **201,216/365,280 = 55.09%**; MXU0 and VPU were
+simultaneously busy **137,728/365,280 = 37.70%**. MXU1 `computeBusy` was
+zero in this all-MXU0 source schedule. The 73,728,000 source-valid gate MACs
+give **19.71%** of the uncalibrated 1,024-MAC/cycle MXU0 structural nominal
+peak over DBG1. The prior model's 78.57% broad MXU0 busy includes weight
+push/pop, so it is a different event than RTL `computeBusy` and a different
+quantity from source-useful throughput. This is a complete **gate fraction**
+diagnostic, still resident with zero Atlas DMA; it does not give a full
+SmolVLA action-chunk latency or DDR3-streamed performance.
+
+The 500-million-target-cycle simulator cap was reached after all success
+UART and AutoCounter records because HTIF exit remained incomplete. The
+Garden queue finished teardown and released the FPGA slot. A compact
+SHA-bound receipt is at `u250-physical-full-gate-32/receipt.json`; raw
+AutoCounter CSV/UART are in task `.tmp/physical-u250/4055/`.

@@ -17,7 +17,7 @@ MODEL_SHA = "97611c6abfd873386a83c700975eed9b5423e72d0b7db9b80e400e6e2b09f2bb"
 VARIANTS = {
     2: {"job": 4054, "source_sha": "90aec8edf6aded8a7de086343989f0199a8e2709c1a1824bbd42f9796da85ab4",
         "host_sha": "b8d890e500068f80d518f97818b034cff81b4279d3368cb4bea7b17439dd6ac6"},
-    32: {"job": 0, "source_sha": "58b792bdc6e6f45f6cd4d22880836c2c81a615ef62a0798ef19bcd85d5273670",
+    32: {"job": 4055, "source_sha": "58b792bdc6e6f45f6cd4d22880836c2c81a615ef62a0798ef19bcd85d5273670",
          "host_sha": "42aa992ecd46249047de9a9aaaa220ce9b538c7098c252792828834a9507f997"},
 }
 EVENTS = ("atlas_roi_cycles", "atlas_roi_c00_markers",
