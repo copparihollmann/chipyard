@@ -2,10 +2,11 @@
 """Add passive Atlas ROI events to a pinned FireSim FIRRTL elaboration.
 
 This operates on generated collateral. It never edits the Atlas source or any
-functional output. The ROI starts after the first compiler-inserted C00 read
-and includes the cycle of the second C00 read, matching the C00 delta that
-the program writes to DBG1. Each accepted image must contain exactly those
-two C00 reads; the emitted marker counter makes that check observable.
+functional output. The raw observer starts after the first compiler-inserted
+C00 read and includes the cycle of the second C00 read. On the pinned K32
+image, that raw count is one idle tail cycle longer than the DBG1 delta.
+Receipts retain the raw values, then remove one from the ROI and idle bin 0
+only after exactly two markers and independent DBG1 parity are checked.
 """
 
 from __future__ import annotations
@@ -147,7 +148,9 @@ def instrument(firrtl: str, annotations: list[dict], clean: bool = False) -> tup
         })
     metadata = {
         "variant": "profiled",
-        "window_id": "atlas.dbg1_c00_delta32.v1",
+        "window_id": "atlas.profile_c00_pair_raw.v1",
+        "corrected_window_id": "atlas.dbg1_c00_delta32.v1",
+        "boundary_correction": "exclude_one_idle_tail_C00_cycle_from_bin0",
         "bin_bits": {"0": "MXU0 computeBusy", "1": "MXU1 computeBusy", "2": "VPU busy"},
         "event_labels": [label for _, label in events],
         "removed_upstream_cover_counters": len(annotations) - len(kept) + len(events),
