@@ -113,3 +113,42 @@ required for direct duty comparison. Source-valid MACs divided by
 1,024 MACs/cycle/unit is a structural nominal fraction, not calibrated
 physical sustained throughput. This resident gate measures compute and
 pipeline overlap; it provides no direct Atlas DMA or DDR3-streaming latency.
+
+## First physical retained-VMEM gate, queue job 4054
+
+The unit agent supplied the all-MXU0 source-derived 32-image packet with
+two-seed, two-background same-core model proof. The exact packet SHA is
+`64ef01aa67a18befe8c535989bac70b041bb3ff4f7e13e968a10d0d529a23d37`;
+the model receipt SHA is
+`97611c6abfd873386a83c700975eed9b5423e72d0b7db9b80e400e6e2b09f2bb`.
+Its profiled programs have two C00 reads each. The task's
+`scripts/atlas-firesim-u250-full-gate-host.py` generated an exact two-group
+host ELF (SHA `b8d890e500068f80d518f97818b034cff81b4279d3368cb4bea7b17439dd6ac6`).
+It initialized all 1 MiB VMEM bytes to `0xCD`, staged the 94,208-byte
+activation, phase0's 659,456-byte weights and 262,144-byte A5 output
+sentinel, then launched groups 0 and 1 with retained VMEM. After each launch
+the host compared the four independent 2 KiB output tiles and every protected
+VMEM word from offset `0x800` through `0xfffff`.
+
+Physical UART recorded exact per-group DBG1=11,415 and C01=1,446, then
+summed DBG1=22,830/C01=2,892 and 2,075,960 staged bytes. Four C00 markers
+and a sampled host gap separated the launches. Each group's raw ROI was
+11,416 with one measured idle tail; the corrected eight-bin histogram was
+`[1501,3626,0,0,1984,4304,0,0]`. Thus MXU0 `computeBusy` was
+7,930/11,415 = **69.47%**, VPU `busy` was 6,288/11,415 = **55.09%**, and
+their simultaneous busy bin was 4,304/11,415 = **37.70%**. MXU1 had no
+matmul compute activity in this all-MXU0 source variant. The two groups were
+identical in target cycles and occupancy. The source-valid 4,608,000 MACs
+for these two groups are 19.71% of the uncalibrated 1,024-MAC/cycle MXU0
+structural nominal bound over their DBG1 sum. These distinct percentages
+measure different things.
+
+The host recorded 0xA56F8F Rocket `mcycle` ticks around its VMEM/IMEM writes;
+those ticks exclude readback and are separate from Atlas DBG1. The
+simulator still timed out after successful UART at the 200-million-target-
+cycle cap despite this host having **no success-path `printf`**. The earlier
+idea that `printf` alone caused the exit stall is disproven. The Garden queue
+completed teardown and released the slot. The SHA-bound compact receipt is
+`u250-physical-full-gate-prefix2/receipt.json`; raw AutoCounter CSV/UART
+remain in task `.tmp/physical-u250/4054/`. The 32-launch physical run is
+still a separate gate.
