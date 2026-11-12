@@ -120,6 +120,28 @@ staging bytes with unmeasured transfer seconds, `transfer_timing_qualified:
 false`, and zero direct Atlas DRAM/DMA bytes inside the DBG1 kernel window.
 FASED DDR3 transactions for the host remain separate. Metasim has no FPGA
 host-clock measurement; no 50/25/15 MHz value may be used as the Atlas clock.
+The physical board's baseline can use the same Atlas program and produce the
+same DBG1 delta, but its full-VMEM staging has a different input/output state
+hash scope and no DDR3 path. The shared aggregator must leave its cross-system
+cycle delta null until those memory and state scopes match.
+
+The paired N128 metasim diagnostic passed clean and profiled runs for both
+compiler schedules. Baseline: DBG1 20,116, INSTRET 2,855, corrected bins
+`[4264,3056,84,136,6852,2816,268,2640]`. VPU PACK lookahead: DBG1 18,948,
+INSTRET 2,947, bins `[3340,2836,44,136,6520,3124,396,2552]`. Both checked
+all 4,096 output words and produced the same declared input/output hashes.
+The lookahead saves 1,168 target cycles (5.81%) over the same DDR3 host path
+and DBG1 window. Its binary differs, so the comparison is a paired compiler
+schedule result, not a clean-versus-instrumented perturbation test. The
+host's FASED transaction totals also differ slightly between schedules
+because the host ELF and Atlas IMEM image sizes differ; they are outside the
+Atlas DBG1 kernel window. All phase receipts retain the raw AutoCounter
+one-cycle tail and corrected bins separately.
+Durable proof, shared measurement receipts, and paired aggregate are under
+`docs/atlas-firesim-u250-evidence/`; each proof records SHA-256 hashes of the
+UART output, AutoCounter CSV, FASED CSV, simulator logs, and DDR3 timing
+plusargs. Raw simulator logs remain in the isolated as3 task `.tmp/` because
+they are large and include host boot traces.
 
 ## Required gates before Vivado launch
 
