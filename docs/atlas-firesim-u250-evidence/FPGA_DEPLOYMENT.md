@@ -144,3 +144,50 @@ and does not edit taped-out Atlas functional RTL. The 25-event bitstream is
 not yet available. On the 15-event image, the eight bins measure MXU0/MXU1/VPU
 compute-busy overlap inside DBG1; DMA A/D and FASED whole-host transaction
 counts are not available from the current physical K32 capture.
+
+The pinned TorchAO true-chain N128 resident gate ran as queue jobs `4052`
+(baseline) and `4053` (VPU PACK lookahead) on the same 15 MHz physical U250
+image. Each host compared all 4,096 output words with the same expected bytes,
+and the source input and expected output region hashes match across variants.
+The compiler programs differ; the lookahead schedule moves a ready VPU PACK
+earlier. Both programs fit the 64 KiB IMEM limit and use no Atlas DMA. The
+host uploaded 216,224/216,592 declared bytes through MMIO for baseline/
+lookahead; this time is outside the Atlas DBG1 interval and is not a DDR3
+streamed layer measurement.
+
+| Physical U250 N128 variant | DBG1 target cycles | C01 | MXU0 compute busy | MXU1 compute busy | VPU busy | all-three overlap |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| baseline `4052` | 20,116 | 2,855 | 8,648 (42.99%) | 3,128 (15.55%) | 12,576 (62.52%) | 2,640 (13.12%) |
+| lookahead `4053` | 18,948 | 2,947 | 8,648 (45.64%) | 3,128 (16.51%) | 12,592 (66.46%) | 2,552 (13.47%) |
+
+Lookahead saved **1,168 Atlas target cycles (5.81%)**, giving 1.06164×
+target-cycle speedup. The physical baseline corrected eight-bin histogram is
+`[4264,3056,84,136,6852,2816,268,2640]`; lookahead is
+`[3340,2836,44,136,6520,3124,396,2552]`. In each run exactly two C00
+markers were observed, and one measured idle tail cycle was removed from raw
+bin 0 before requiring the bin sum to equal DBG1. The source fixture supplies
+2,304,000 valid MACs per MXU (4,608,000 total) and an uncalibrated structural
+nominal peak of 1,024 MACs per target cycle per MXU. The resulting
+source-valid/structural-peak fractions are 11.19% per MXU for baseline and
+11.87% for lookahead. These work counts come from the pinned model/source
+receipt; the 15-event FPGA bitstream does not count completed MACs. RTL
+`computeBusy` excludes some weight push/pop service counted by npu_model's
+broad `busy_cycles`, so those percentages have different meanings. Raw CSVs
+and UART logs are in task `.tmp/physical-u250/{4052,4053}/`; compact
+SHA-bound receipts are beside this document. Both UART checks succeeded and
+both simulators later timed out during HTIF exit after the result was emitted.
+
+The existing bitstream can run the complete source-derived
+M50×N2048×K720 gate as 32 resident launches: each compiled image is at most
+5,700 bytes, the retained VMEM is 1 MiB, and the three immutable weight
+uploads total 1,507,328 bytes over three phases. The packaged 32 programs
+currently contain **no C00 profile reads**, so the 15-event ROI observer would
+produce no occupancy bins for them. They must first be recompiled through the
+registered Atlas-MLIR pipeline with `profile-kernel-cycles=true`, then
+requalified for the same output and retained-VMEM state. A host loop must
+upload each phase's weights, reload IMEM for each group, and preserve VMEM
+across launches. The model's 78.57% all-MXU0 busy includes weight push/pop;
+it is not directly comparable to physical `computeBusy`. A compute-only
+model histogram over matching C00 windows is needed for signal-level
+comparison. This full gate remains a resident compute diagnostic with zero
+Atlas DMA.
