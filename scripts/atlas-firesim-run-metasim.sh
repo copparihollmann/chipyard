@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Run one isolated clean or profiled Atlas FireSim metasim host ELF.
+set -euo pipefail
+task_dir=${1:?as3 task directory required}
+run_name=${2:?run name required}
+mode=${3:?candidate or clean required}
+elf=${4:?host RISC-V ELF required}
+case "$mode" in candidate|clean) ;; *) echo "Unexpected metasim mode: $mode" >&2; exit 2;; esac
+test -f "$elf"
+test -f "$task_dir/.tmp/ddr3-16g-4r-500mhz.plusargs"
+run="$task_dir/.tmp/$run_name-$mode"
+test ! -e "$run/started.txt"
+mkdir -p "$run"
+cd "$run"
+source "$task_dir/build-source/env.sh"
+export LD_LIBRARY_PATH=/scratch/copparihollmann/tasks/u250-indexer-as3-validation/dim16-env/lib:${LD_LIBRARY_PATH:-}
+mapfile -t ddr3_args < "$task_dir/.tmp/ddr3-16g-4r-500mhz.plusargs"
+sim="$task_dir/.tmp/goldengate-$mode/VFireSim"
+args=(+permissive "${ddr3_args[@]}" +profile-interval=10000 +max-cycles=50000000
+      +fesvr-step-size=128 "+uart-in0=/dev/null" "+uart-out0=$run/uart0.out")
+if [[ "$mode" == candidate ]]; then
+  args+=(+autocounter-readrate=1000 "+autocounter-filename-base=$run/atlas-auto-")
+fi
+args+=(+permissive-off "$elf")
+printf '%q ' "$sim" "${args[@]}" > command.txt
+printf '\n' >> command.txt
+date -Is > started.txt
+set +e
+timeout 14400 "$sim" "${args[@]}" > sim.log 2>&1
+rc=$?
+set -e
+printf '%s\n' "$rc" > sim.exit
+date -Is > finished.txt
+exit "$rc"

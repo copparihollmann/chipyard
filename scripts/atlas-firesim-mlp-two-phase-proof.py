@@ -1,0 +1,228 @@
+#!/usr/bin/env python3
+"""Qualify two compiler MLP phases and isolate each FireSim Atlas ROI."""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import hashlib
+import json
+from pathlib import Path
+
+
+def sha(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def read_uart(path: Path, phases: list[dict]) -> dict:
+    payload = path.read_bytes()[:34]
+    if (len(payload) != 34 or payload[:1] != b"K" or payload[-1:] != b"\n"
+            or any(byte not in b"0123456789abcdef" for byte in payload[1:33])):
+        raise ValueError(f"MLP host output/counter gate failed: {payload!r}")
+    numbers = [int(payload[1 + 8 * i : 9 + 8 * i], 16) for i in range(4)]
+    for i, phase in enumerate(phases):
+        if numbers[2 * i] != phase["target_cycles_dbg1_model"]:
+            raise ValueError(f"Phase{i} DBG1 differs from model")
+        if numbers[2 * i + 1] != phase["instret_model"]:
+            raise ValueError(f"Phase{i} INSTRET differs from model")
+    return {"uart_payload_ascii": payload.decode(), "output_validated": True,
+            "phase0_dbg1": numbers[0], "phase0_instret": numbers[1],
+            "phase1_dbg1": numbers[2], "phase1_instret": numbers[3]}
+
+
+def fased_stats(path: Path) -> dict[str, int]:
+    rows = list(csv.DictReader(path.open()))
+    if len(rows) < 2:
+        raise ValueError("FASED DDR3 runtime samples absent")
+    keys = ("totalReads", "totalReadBeats", "totalWrites", "totalWriteBeats")
+    values = {key: int(rows[-1][key]) for key in keys}
+    if any(value <= 0 for value in values.values()):
+        raise ValueError(f"FASED DDR3 read/write traffic absent: {values}")
+    return values
+
+
+def auto_phases(path: Path, phases: list[dict]) -> tuple[list[dict], dict]:
+    rows = list(csv.reader(path.open()))
+    if len(rows) < 8 or rows[2][0] != "label":
+        raise ValueError("Unexpected AutoCounter CSV")
+    labels = [label.rsplit("_atlas_", 1)[-1] for label in rows[2]]
+    names = ["roi_cycles", "roi_c00_markers"] + [f"bin_{i}" for i in range(8)]
+    names += ["mxu0_data_busy", "mxu1_data_busy", "mxu0_cmd_issue", "mxu1_cmd_issue", "vpu_cmd_issue"]
+    indices = {name: labels.index(name) for name in names}
+    samples = []
+    for row in rows[7:]:
+        if len(row) == len(labels):
+            samples.append({"target_cycle_sample": int(row[0]),
+                            **{name: int(row[col]) for name, col in indices.items()}})
+    if not samples or samples[-1]["roi_c00_markers"] != 4:
+        raise ValueError("Expected four compiler C00 reads across two phases")
+    plateau = [sample for sample in samples if sample["roi_c00_markers"] == 2]
+    if not plateau or not any(sample["roi_c00_markers"] == 3 for sample in samples):
+        raise ValueError("No sampled host gap separating the two Atlas ROIs")
+    first, final = plateau[-1], samples[-1]
+    if (first["roi_c00_markers"], final["roi_c00_markers"]) != (2, 4):
+        raise ValueError("C00 marker snapshots are inconsistent")
+    counters = [first, {key: final[key] - first[key] for key in indices}]
+    result = []
+    for i, (phase, event) in enumerate(zip(phases, counters)):
+        raw_bins = [event[f"bin_{bin_id}"] for bin_id in range(8)]
+        raw_cycles = event["roi_cycles"]
+        if any(value < 0 for value in event.values()) or sum(raw_bins) != raw_cycles or raw_bins[0] < 1:
+            raise ValueError(f"Phase{i} raw bins are inconsistent")
+        corrected = raw_bins.copy()
+        corrected[0] -= 1
+        if raw_cycles - 1 != phase["target_cycles_dbg1_model"] or sum(corrected) != raw_cycles - 1:
+            raise ValueError(f"Phase{i} corrected bins do not match DBG1")
+        result.append({"phase": phase["phase"], "raw_roi_cycles": raw_cycles,
+                       "raw_bins": raw_bins, "target_cycles": raw_cycles - 1,
+                       "occupancy_bins": corrected,
+                       "engine_events": {key: event[key] for key in names if key.startswith(("mxu", "vpu"))}})
+    return result, {"first_plateau_target_cycle_sample": first["target_cycle_sample"],
+                    "final_target_cycle_sample": final["target_cycle_sample"],
+                    "first_cumulative_marker_count": 2,
+                    "final_cumulative_marker_count": 4,
+                    "first_cumulative_raw_roi_cycles": first["roi_cycles"],
+                    "final_cumulative_raw_roi_cycles": final["roi_cycles"],
+                    "sample_period_target_cycles": 1000}
+
+
+def validate_package(manifest_path: Path) -> tuple[dict, list[dict], int]:
+    root = manifest_path.parent
+    manifest = json.loads(manifest_path.read_text())
+    if (manifest.get("schema") != "merlin.smolvla_quantized_chain_mlp_sparse_loader.v1"
+            or manifest.get("initial_vmem_fill_byte") != 0
+            or manifest.get("vmem_capacity_bytes") != 1 << 20
+            or manifest.get("imem_capacity_bytes") != 1 << 16
+            or manifest.get("requires_dram") is not False
+            or manifest.get("dma_instruction_count") != 0):
+        raise ValueError("Unsupported compiler sparse MLP contract")
+    model_receipt = root / "sparse_zero_model_receipt.json"
+    if sha(model_receipt) != manifest["model_receipt_sha256"]:
+        raise ValueError("Independent sparse-zero model receipt hash changed")
+    phases = manifest["phases"][:2]
+    if [p["phase"] for p in phases] != ["prepack_m0_activation", "producer_m0_k00"]:
+        raise ValueError("Expected first two connected MLP phases")
+    if phases[1]["writes"]:
+        raise ValueError("Producer0 must consume prepack output without intervening writes")
+    state = bytearray(1 << 20)
+    staged_bytes = 1 << 20
+    for region in phases[0]["writes"]:
+        data = (root / region["file"]).read_bytes()
+        if len(data) != region["bytes"] or hashlib.sha256(data).hexdigest() != region["sha256"]:
+            raise ValueError(f"Write blob mismatch: {region['file']}")
+        addr = region["physical_address"]
+        if addr % 4 or len(data) % 4 or addr < 0 or addr + len(data) > 1 << 20:
+            raise ValueError("VMEM sparse write out of bounds")
+        state[addr : addr + len(data)] = data
+        staged_bytes += len(data)
+    if hashlib.sha256(state).hexdigest() != phases[0]["prelaunch_full_vmem_sha256"]:
+        raise ValueError("Phase0 prelaunch sparse-state reconstruction mismatch")
+    for i, phase in enumerate(phases):
+        program = (root / phase["program"]).read_bytes()
+        if (len(program) != phase["program_bytes"] or len(program) > 1 << 16
+                or hashlib.sha256(program).hexdigest() != phase["program_sha256"]):
+            raise ValueError(f"Phase{i} compiler program mismatch")
+        staged_bytes += len(program)
+        output = phase["expected_output"]
+        data = (root / output["file"]).read_bytes()
+        if len(data) != output["bytes"] or hashlib.sha256(data).hexdigest() != output["sha256"]:
+            raise ValueError(f"Phase{i} output oracle mismatch")
+        if i == 0:
+            addr = output["physical_address"]
+            state[addr : addr + len(data)] = data
+            if (hashlib.sha256(state).hexdigest() != phase["postlaunch_full_vmem_sha256"]
+                    or phase["postlaunch_full_vmem_sha256"] != phases[1]["prelaunch_full_vmem_sha256"]):
+                raise ValueError("Phase0 output does not reconstruct phase1 source state")
+    return manifest, phases, staged_bytes
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--task-root", required=True, type=Path)
+    parser.add_argument("--manifest", required=True, type=Path)
+    parser.add_argument("--out", required=True, type=Path)
+    args = parser.parse_args()
+    manifest, phases, staged_bytes = validate_package(args.manifest)
+    tmp = args.task_root / ".tmp"
+    timing_path = tmp / "ddr3-16g-4r-500mhz.plusargs"
+    timing_sha = sha(timing_path)
+    timing_manifest = json.loads((tmp / "ddr3-16g-4r-500mhz.json").read_text())
+    if timing_manifest["plusargs_sha256"] != timing_sha:
+        raise ValueError("DDR3 timing parameters changed")
+    header = tmp / "goldengate-candidate/FireSim-generated.const.h"
+    if header.read_text().count("new FASEDMemoryTimingModel(") != 1:
+        raise ValueError("Expected one FASED DDR3 bridge")
+    evidence = {"compiler_manifest": sha(args.manifest),
+                "model_receipt": manifest["model_receipt_sha256"],
+                "fased_header": sha(header), "ddr3_plusargs": timing_sha}
+    runs = {}
+    for mode in ("candidate", "clean"):
+        run = tmp / f"run-mlp-two-phase-{mode}"
+        log_path = run / "sim.log"
+        log = log_path.read_text(errors="replace")
+        if "+mm_useHardwareDefaultRuntimeSettings_0" not in log or "Commencing simulation." not in log:
+            raise ValueError(f"FASED DDR3 did not initialize in {mode}")
+        for plusarg in timing_path.read_text().splitlines():
+            if plusarg not in log:
+                raise ValueError(f"DDR3 plusarg missing in {mode}: {plusarg}")
+        uart_path, fased_path = run / "uart0.out", run / "memory_stats0.csv"
+        item = read_uart(uart_path, phases)
+        item["fased"] = fased_stats(fased_path)
+        item["host_exit_observed"] = (run / "sim.exit").exists()
+        runs[mode] = item
+        evidence[f"{mode}_log"] = sha(log_path)
+        evidence[f"{mode}_uart"] = sha(uart_path)
+        evidence[f"{mode}_fased"] = sha(fased_path)
+    if runs["candidate"] != {**runs["clean"], "host_exit_observed": runs["candidate"]["host_exit_observed"]}:
+        raise ValueError("Clean/profiled output, counters, or FASED traffic differ")
+    auto_path = tmp / "run-mlp-two-phase-candidate/atlas-auto-0.csv"
+    measured_phases, roi_sampling = auto_phases(auto_path, phases)
+    evidence["autocounter"] = sha(auto_path)
+    for i, phase in enumerate(phases):
+        measured_phases[i].update({
+            "program_sha256": phase["program_sha256"],
+            "output_sha256": phase["expected_output"]["sha256"],
+            "output_validated_words": phase["expected_output"]["bytes"] // 4,
+            "instret": runs["candidate"][f"phase{i}_instret"],
+        })
+    evidence_sha = hashlib.sha256(json.dumps(evidence, sort_keys=True).encode()).hexdigest()
+    result = {
+        "schema": "atlas.firesim.mlp_two_phase_proof.v1",
+        "qualification_status": "output_and_roi_qualified",
+        "workload_scope": "diagnostic",
+        "configuration_id": "ee290-pinned-firesim-metasim-mlp-prefix2",
+        "memory_scenario": "firesim_ddr3",
+        "memory_path_id": f"chiptop0_serialtl_chiptop1_axi_fased_ddr3_sg093_500mhz_{timing_sha[:12]}",
+        "window_id": "atlas.dbg1_c00_delta32.v1_per_phase",
+        "quantization_id": manifest["quantization_id"],
+        "source_abi_sha256": manifest["source_abi_sha256"],
+        "source_model_receipt_sha256": manifest["model_receipt_sha256"],
+        "input_hash_scope": "zero-filled 1MiB VMEM plus phase0 sparse writes; modeled state only, no on-target full-memory readback",
+        "model_prelaunch_full_vmem_sha256": phases[0]["prelaunch_full_vmem_sha256"],
+        "full_prelaunch_vmem_hash_verified_on_host": False,
+        "phases": measured_phases,
+        "roi_sampling": roi_sampling,
+        "runs": runs,
+        "host_staging_declared_mmio_write_bytes": staged_bytes,
+        "atlas_dram_bytes": 0, "atlas_dma_bytes": 0,
+        "simulated_target_clock_hz": 500_000_000,
+        "ddr3_timing_sha256": timing_sha,
+        "latency_histogram_available": False,
+        "latency_histogram_reason": "Pinned FASED BaseParams.latencyHistograms=false",
+        "memory_path_proof": {"model": "FASED_DDR3", "fased_bridge_present": True,
+                              "traffic_reaches_bridge": True, "evidence_sha256": evidence_sha},
+        "evidence_file_sha256": evidence,
+        "engine_event_semantics": {
+            "occupancy_bin_bits": ["mxu0_compute_busy", "mxu1_compute_busy", "vpu_busy"],
+            "mxu_data_busy": "RTL pushBusy || popBusy, distinct from computeBusy",
+            "cmd_issue_raw_name": "RTL io.cmd.valid cycles; accepted issue not proven",
+            "model_mxu_busy": "any live model op, not directly comparable to RTL computeBusy",
+        },
+        "ddr3_streamed_layer_latency_qualified": False,
+        "full_smolvla_chunk_latency_qualified": False,
+    }
+    args.out.write_text(json.dumps(result, indent=2) + "\n")
+
+
+if __name__ == "__main__":
+    main()
