@@ -53,7 +53,7 @@ def repair(root: Path, active: set[int]) -> list[dict]:
                 events.append({"timestamp": time.time(), "mhz": mhz,
                                "pid": int(process.name), "changed_threads": changed,
                                "after": sorted(CPU_SETS[mhz])})
-        except (FileNotFoundError, ProcessLookupError):
+        except (FileNotFoundError, ProcessLookupError, PermissionError):
             continue
     return events
 
