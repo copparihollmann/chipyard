@@ -58,15 +58,21 @@ def main() -> None:
     schema = receipt.get("schema")
     probes = {"atlas.firesim.dram_reach_probe_elf.v1": "dram-reach-probe",
               "atlas.firesim.coherence_probe_elf.v1": "coherence-probe",
-              "atlas.firesim.app_whole_runner_elf.v1": "app-whole"}
+              "atlas.firesim.app_whole_runner_elf.v1": "app-whole",
+              "atlas.firesim.k64_control_elf.v1": "k64-dram"}
     if (schema != "atlas.firesim.vision_qproj_host_elf.v1" and schema not in probes) \
             or receipt["elf_sha256"] != sha(elf):
         raise ValueError("host ELF differs from its build receipt")
     probe = schema in probes
     variant = probes[schema] if probe else receipt["variant"]
     package = json.loads(args.package_manifest.read_text())
-    if (package["schema"] != "atlas.firesim.u250_dma25_queue_package.v1"
-            or package["observer_events"] != 25
+    images = {"atlas.firesim.u250_dma25_queue_package.v1": (25, HWDB_KEY),
+              "atlas.firesim.u250_ee290sim_queue_package.v1": (41, "atlas_ee290sim_u250_15mhz")}
+    if package["schema"] not in images:
+        raise ValueError("unknown queue package schema")
+    events, hwdb_key = images[package["schema"]]
+    if (package.get("hwdb_key", hwdb_key) != hwdb_key
+            or package["observer_events"] != events
             or package["fpga_host_clock_hz"] != 15000000
             or package["target_clock_hz"] != 500000000
             or package["timing"]["setup_wns_ns"] < 0
@@ -78,19 +84,20 @@ def main() -> None:
     bit_tar = Path(package["files"]["bitstream_tar"]["path"])
     drv_tar = Path(package["files"]["driver_tar"]["path"])
     hwdb = Path(package["files"]["hwdb"]["path"])
-    workload = (f"atlas-{variant}{args.workload_suffix}-dma25" if probe
-                else f"atlas-vision-qproj-{variant}-dma25")
+    tag = "ee290sim" if hwdb_key.startswith("atlas_ee290sim") else "dma25"
+    workload = (f"atlas-{variant}{args.workload_suffix}-{tag}" if probe
+                else f"atlas-vision-qproj-{variant}-{tag}")
     workload_file = DEPLOY / "workloads" / f"{workload}.json"
     config_file = DEPLOY / "config_runtime.yaml"
     current = yaml.safe_load(config_file.read_text())
     if (current["target_config"]["default_hw_config"]
-            not in ("atlas_ee290_u250_15mhz", HWDB_KEY)
+            not in ("atlas_ee290_u250_15mhz", HWDB_KEY, "atlas_ee290sim_u250_15mhz")
             or current["run_farm"]["recipe_arg_overrides"]["run_farm_hosts_to_use"]
             != [{"localhost": "one_fpgas_spec"}]
             or current["autocounter"]["read_rate"] not in (1000, 10_000, 100_000)
             or current["host_debug"]["zero_out_dram"] is not False):
         raise ValueError("Garden U250 runtime config changed")
-    current["target_config"]["default_hw_config"] = HWDB_KEY
+    current["target_config"]["default_hw_config"] = hwdb_key
     current["autocounter"]["read_rate"] = args.autocounter_read_rate
     plusargs = [x for x in current["target_config"]["plusarg_passthrough"].split()
                 if not x.startswith(("+max-cycles=", "+profile-interval="))]
@@ -119,7 +126,7 @@ def main() -> None:
         "firesim-queue", "runworkload-full", "--background", "--priority", str(args.priority),
         "--project", "atlas-ee290-u250", "--chipyard", str(TASK_TMP / "build-source"),
         "--workload", workload, "--bootbinary", elf.name, "--stage-from", str(elf),
-        "--hw-config", HWDB_KEY, "--hwdb-config-artifact", str(hwdb),
+        "--hw-config", hwdb_key, "--hwdb-config-artifact", str(hwdb),
         "--committed-file", str(elf), receipt["elf_sha256"],
         "--committed-file", str(bit_tar), package["files"]["bitstream_tar"]["sha256"],
         "--committed-file", str(drv_tar), package["files"]["driver_tar"]["sha256"],

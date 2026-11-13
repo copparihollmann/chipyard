@@ -49,7 +49,13 @@ def main() -> None:
     p.add_argument("--mode", choices=("ptload", "cpu"), default="ptload",
                    help="ptload: FESVR loads patterns; cpu: host core reads (with progress "
                         "markers), writes patterns, evicts its cache and re-reads")
+    p.add_argument("--alias-safe", action="store_true",
+                   help="probe offsets 2,6,10,14,16 GiB - 4 KiB: all congruent to 0x7FFF_F000 "
+                        "mod 4 GiB, so any aliasing lands on an unused page, never host text")
     args = p.parse_args()
+    global PROBES
+    if args.alias_safe:
+        PROBES = (0xFFFF_F000, 0x1_7FFF_F000, 0x2_7FFF_F000, 0x3_7FFF_F000, 0x4_7FFF_F000)
     out = args.out_dir.resolve()
     if out.exists():
         p.error("output directory must be fresh")

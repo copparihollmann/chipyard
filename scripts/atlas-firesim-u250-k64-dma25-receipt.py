@@ -83,6 +83,9 @@ def main() -> None:
     p.add_argument("--bitstream-sha256", required=True)
     p.add_argument("--source-manifest", type=Path, required=True)
     p.add_argument("--out", type=Path, required=True)
+    p.add_argument("--image", choices=("dma25", "ee290sim"), default="dma25",
+                   help="ee290sim: direct AXI4 path; DBG1/bins are measured, not compared with "
+                        "tethered job 4051, and the run bank must cover the ROI counts")
     args = p.parse_args()
     if (sha(args.host_elf) != HOST_SHA or sha(args.source_manifest) != MANIFEST_SHA
             or len(args.bitstream_sha256) != 64
@@ -97,8 +100,8 @@ def main() -> None:
     if len(matches) != 1 or "\nF\n" in log:
         raise ValueError("Validated physical K64 output record missing or failure present")
     dbg1, instret = (int(value, 16) for value in matches[0])
-    if dbg1 != 16036 or instret != 105:
-        raise ValueError("25-event physical K64 DBG1/C01 differs from 15-event run")
+    if instret != 105 or (args.image == "dma25" and dbg1 != 16036):
+        raise ValueError("physical K64 DBG1/C01 differs from the reference")
 
     module_path = Path(__file__).with_name("atlas-firesim-u250-k64-receipt.py")
     spec = importlib.util.spec_from_file_location("k64_receipt", module_path)
@@ -107,14 +110,33 @@ def main() -> None:
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     occupancy = module.counters(args.capture / "AUTOCOUNTERFILE0.csv", dbg1)
-    if occupancy["bins"] != K64_15EVENT_BINS:
+    if args.image == "dma25" and occupancy["bins"] != K64_15EVENT_BINS:
         raise ValueError("25-event corrected C00 bins differ from 15-event job 4051")
     events = dma_events(args.capture / "AUTOCOUNTERFILE0.csv")
     memory = fased(args.capture / "memory_stats0.csv")
+    run_bank = None
+    if args.image == "ee290sim":
+        with (args.capture / "AUTOCOUNTERFILE0.csv").open(newline="") as stream:
+            rows = csv.reader(stream)
+            next(rows); next(rows)
+            labels = next(rows)
+            for _ in range(4):
+                next(rows)
+            last = [r for r in rows if len(r) == len(labels)][-1]
+        run_bank = {l.split("atlasTile_core_")[-1]: int(v) for l, v in zip(labels, last)
+                    if "atlas_run_" in l or "atlas_all_dma_" in l}
+        if (run_bank["atlas_all_dma_get32"] < events["atlas_dma_a_get32"]
+                or run_bank["atlas_all_dma_put32"] < events["atlas_dma_a_put32"]
+                or run_bank["atlas_all_dma_errors"] != 0
+                or run_bank["atlas_run_cycles"] < dbg1 or run_bank["atlas_run_starts"] < 1):
+            raise ValueError(f"run bank does not cover the ROI: {run_bank}")
     receipt = {
         "schema": "atlas.firesim.u250_k64_dma25_ddr3_physical.v1",
         "backend": "firesim_u250_physical",
-        "configuration_id": "ee290-pinned-u250-15mhz-25event-k64-dram",
+        "configuration_id": ("ee290sim-direct-axi4-u250-15mhz-41event-k64-dram" if args.image == "ee290sim"
+                             else "ee290-pinned-u250-15mhz-25event-k64-dram"),
+        "backend_label": "firesim_ee290sim_direct_axi4" if args.image == "ee290sim" else "firesim_tethered_dma25_legacy",
+        "run_bank": run_bank,
         "queue_job_id": args.queue_job_id,
         "workload_scope": "diagnostic",
         "stage_id": "expert.0.mlp.down_k64_dram_older_quantization",
@@ -130,8 +152,10 @@ def main() -> None:
         "target_clock_hz": 500000000, "fpga_host_clock_hz": 15000000,
         "occupancy": occupancy,
         "boundary_correction": "one measured second-C00 idle-tail cycle removed from raw bin0",
-        "parity_with_15event_job_4051": {"dbg1": 16036, "instret": 105,
-                                         "corrected_bins": K64_15EVENT_BINS},
+        "parity_with_15event_job_4051": ({"dbg1": 16036, "instret": 105,
+                                          "corrected_bins": K64_15EVENT_BINS}
+                                         if args.image == "dma25" else None),
+        "tethered_reference_dbg1": 16036,
         "atlas_dma_roi_events": events,
         "atlas_dma_beat_bytes": 32,
         "compiled_dma_load_bytes": 6144,
