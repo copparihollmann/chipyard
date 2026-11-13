@@ -46,7 +46,8 @@ def main() -> None:
     p.add_argument("--elf-receipt", type=Path, required=True)
     p.add_argument("--submit", action="store_true")
     p.add_argument("--max-cycles", type=int, default=MAX_CYCLES,
-                   help="FireSim +max-cycles (x5 = target cycles on this harness)")
+                   help="FireSim +max-cycles (32-bit; tethered image counts 5x target cycles, "
+                        "EE290Sim 1x); 0 omits it")
     p.add_argument("--timeout", type=int, default=900, help="queue RUNNING-phase wall cap (s)")
     p.add_argument("--autocounter-read-rate", type=int, default=AUTOCOUNTER_READ_RATE)
     p.add_argument("--workload-suffix", default="", help="distinguishes app-whole packages")
@@ -102,7 +103,12 @@ def main() -> None:
     current["autocounter"]["read_rate"] = args.autocounter_read_rate
     plusargs = [x for x in current["target_config"]["plusarg_passthrough"].split()
                 if not x.startswith(("+max-cycles=", "+profile-interval="))]
-    plusargs.extend((f"+max-cycles={args.max_cycles}", "+profile-interval=10000"))
+    if args.max_cycles >= 1 << 32:
+        raise ValueError("+max-cycles is parsed as 32-bit (job 4151 wrapped 6e9 to 1.705e9); "
+                         "use 0 to omit it and rely on HTIF exit plus the queue timeout")
+    if args.max_cycles:
+        plusargs.append(f"+max-cycles={args.max_cycles}")
+    plusargs.append("+profile-interval=10000")
     current["target_config"]["plusarg_passthrough"] = " ".join(plusargs)
     current["workload"]["workload_name"] = workload_file.name
     current["workload"]["terminate_on_completion"] = True
