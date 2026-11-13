@@ -1,0 +1,408 @@
+{
+  "schema": "atlas.firesim.u250_app_whole_dma25_physical.v1",
+  "queue_job_id": 4163,
+  "package": "/scratch/agustin/merlin/tasks/atlas-smolvla-cross-system-20261111/.tmp/dr/gate-v9b/views/compiled",
+  "manifest_sha256": "df461298937ace6a0e00e8e697f31b8e84e1a7da8b3acd52c78ac835d10396b3",
+  "elf_sha256": "335c85cae1d6e12772b00d0c54735e14c64d650d44ec9931f07ec482697d62d0",
+  "bitstream_sha256": "8f0e5cca19d93a992bf8fcea61b734de71dbc519c8197d2773c9991ef39f6d8c",
+  "expected_npz_sha256": "abed3a277fbcc488ae8b52de2ad531e3933c015f45d090c49388a4deec045090",
+  "outputs_bit_exact_vs_npu_model_functional": true,
+  "output_checks": [
+    {
+      "output": 0,
+      "mismatch_words": 0,
+      "first_mismatch_word": 4294967295
+    },
+    {
+      "output": 1,
+      "mismatch_words": 0,
+      "first_mismatch_word": 4294967295
+    },
+    {
+      "output": 2,
+      "mismatch_words": 0,
+      "first_mismatch_word": 4294967295
+    }
+  ],
+  "failed_call": null,
+  "calls_recorded": 1765,
+  "system_window": {
+    "boundary": "inputs_and_weights_ready_in_dram_to_outputs_ready_in_dram",
+    "start_cycle": 6207112173,
+    "end_cycle": 15906890201,
+    "session_id": "garden-u250-queue4163",
+    "clock_id": "chiptop0_host_core_mcycle",
+    "clock_hz": 500000000,
+    "atlas_clock_hz": 500000000,
+    "clock_basis": "simulated_target",
+    "includes_required_transfers": true,
+    "includes_required_host_execution": true,
+    "includes_validation": false,
+    "inference_qualified": true,
+    "evidence_sha256": "1d3019536632a9ecca5d3ac1d4b9fe62be56632f4971b244a817e8c3912efb11"
+  },
+  "decomposition_cycles": {
+    "warm_window": 9699778028,
+    "atlas_region_calls": 9403667479,
+    "  atlas_wait_for_completion (runtime wait_ticks)": 1239982674,
+    "  program_load_to_imem (runtime load_ticks)": 6259612,
+    "  launch_start (runtime start_ticks)": 958231,
+    "  host_io_copy_to_device (io.write)": 314343456,
+    "  host_io_copy_from_device (io.read)": 168733140,
+    "  other_host_work_in_atlas_calls (conversion/packing/dispatch)": 7673390366,
+    "host_region_calls": 287319967,
+    "between_calls_and_output_copies": 8790582,
+    "  of_which_progress_uart": 31506
+  },
+  "bind_parameters": {
+    "bind_parameters_cycles": 6199847700,
+    "status": 0,
+    "io_write_bytes": 0,
+    "io_write_cycles": 0,
+    "atlas_launches": 0,
+    "scope": "application_bind_parameters before the warm window: SHA-256 of the parameter blob + resident weight packing/upload"
+  },
+  "host_io": {
+    "write_bytes": 299289216,
+    "read_bytes": 144809904,
+    "write_calls": 34477,
+    "read_calls": 20939
+  },
+  "atlas_runtime": {
+    "launches": 2488,
+    "image_loads": 1261,
+    "image_reuses": 1227,
+    "imem_words_written": 280190
+  },
+  "dma25_roi": {
+    "scope": "two C00 marker launches bracketing the warm window",
+    "atlas_roi_cycles": 4,
+    "atlas_roi_c00_markers": 2,
+    "atlas_bin_0": 4,
+    "atlas_bin_1": 0,
+    "atlas_bin_2": 0,
+    "atlas_bin_3": 0,
+    "atlas_bin_4": 0,
+    "atlas_bin_5": 0,
+    "atlas_bin_6": 0,
+    "atlas_bin_7": 0,
+    "atlas_mxu0_data_busy": 0,
+    "atlas_mxu1_data_busy": 0,
+    "atlas_mxu0_cmd_issue": 0,
+    "atlas_mxu1_cmd_issue": 0,
+    "atlas_vpu_cmd_issue": 0,
+    "atlas_dma_a_get32": 0,
+    "atlas_dma_a_put32": 0,
+    "atlas_dma_a_bad_size": 0,
+    "atlas_dma_a_bad_align": 0,
+    "atlas_dma_a_other_opcode": 0,
+    "atlas_dma_d_access_ack_data": 0,
+    "atlas_dma_d_access_ack": 0,
+    "atlas_dma_d_denied": 0,
+    "atlas_dma_d_corrupt": 0,
+    "atlas_dma_command": 0,
+    "last_sample_cycle": 18526030000,
+    "atlas_dma_load_request_bytes": 0,
+    "atlas_dma_store_request_bytes": 0,
+    "handshakes_match_no_errors": true
+  },
+  "fased_whole_simulation": {
+    "totalReads": 65502574,
+    "totalReadBeats": 432531240,
+    "totalWrites": 22974809,
+    "totalWriteBeats": 164283164,
+    "rrespError": 2,
+    "brespError": 0,
+    "samples": 1852604
+  },
+  "by_region_kind": {
+    "accelerator/pointwise": {
+      "calls": 346,
+      "total": 4047523623,
+      "wait": 47530440,
+      "io": 55947897
+    },
+    "accelerator/already_quantized": {
+      "calls": 148,
+      "total": 2849398604,
+      "wait": 325231433,
+      "io": 148026802
+    },
+    "accelerator/exact_float_device": {
+      "calls": 180,
+      "total": 825832682,
+      "wait": 635974694,
+      "io": 75777207
+    },
+    "accelerator/select_keep_masked_softmax": {
+      "calls": 16,
+      "total": 690115597,
+      "wait": 22806284,
+      "io": 56240506
+    },
+    "accelerator/pointwise_math": {
+      "calls": 83,
+      "total": 390189313,
+      "wait": 6384599,
+      "io": 7523361
+    },
+    "host/host:byte-preserving": {
+      "calls": 48,
+      "total": 287319967,
+      "wait": 0,
+      "io": 0
+    },
+    "accelerator/layout_device": {
+      "calls": 185,
+      "total": 215073715,
+      "wait": 112936382,
+      "io": 101416889
+    },
+    "accelerator/reduction": {
+      "calls": 33,
+      "total": 205221333,
+      "wait": 2563881,
+      "io": 1908752
+    },
+    "accelerator/activation_quantize_device": {
+      "calls": 180,
+      "total": 180261689,
+      "wait": 86554961,
+      "io": 36235182
+    },
+    "view/host:None": {
+      "calls": 546,
+      "total": 50923,
+      "wait": 0,
+      "io": 0
+    }
+  },
+  "occupancy_per_kernel": "pending profiled package: needs per-launch C00 pairs (DMA25 ROI closes at every Atlas halt)",
+  "run_bank": {
+    "alignment": {
+      "offset_local_minus_mcycle": 22053065,
+      "uncertainty_cycles": 10325,
+      "sample_period_cycles": 10000
+    },
+    "window_total": {
+      "atlas_run_cycles": 1239945137,
+      "launches": 2488,
+      "mxu0_busy": 0,
+      "mxu1_busy": 7209768,
+      "vpu_busy": 44779402,
+      "dma_load_bytes": 731867776,
+      "dma_store_bytes": 156122464,
+      "dma_bytes_per_run_cycle": 0.7161528470110045,
+      "dma_errors": 0,
+      "bins": [
+        1187955967,
+        0,
+        7209768,
+        0,
+        44779402,
+        0,
+        0,
+        0
+      ]
+    },
+    "by_region_kind": {
+      "accelerator/activation_quantize_device": {
+        "atlas_run_cycles": 86523134,
+        "launches": 980,
+        "mxu0_busy": 0,
+        "mxu1_busy": 0,
+        "vpu_busy": 21392380,
+        "dma_load_bytes": 24196480,
+        "dma_store_bytes": 12129600,
+        "dma_bytes_per_run_cycle": 0.4198423972945779,
+        "dma_errors": 0,
+        "bins": [
+          65130754,
+          0,
+          0,
+          0,
+          21392380,
+          0,
+          0,
+          0
+        ]
+      },
+      "accelerator/already_quantized": {
+        "atlas_run_cycles": 325229198,
+        "launches": 148,
+        "mxu0_busy": 0,
+        "mxu1_busy": 7209768,
+        "vpu_busy": 5830228,
+        "dma_load_bytes": 479289344,
+        "dma_store_bytes": 22806528,
+        "dma_bytes_per_run_cycle": 1.543821634366297,
+        "dma_errors": 0,
+        "bins": [
+          312189202,
+          0,
+          7209768,
+          0,
+          5830228,
+          0,
+          0,
+          0
+        ]
+      },
+      "accelerator/exact_float_device": {
+        "atlas_run_cycles": 635953397,
+        "launches": 697,
+        "mxu0_busy": 0,
+        "mxu1_busy": 0,
+        "vpu_busy": 44608,
+        "dma_load_bytes": 97087488,
+        "dma_store_bytes": 24294176,
+        "dma_bytes_per_run_cycle": 0.190865658667124,
+        "dma_errors": 0,
+        "bins": [
+          635908789,
+          0,
+          0,
+          0,
+          44608,
+          0,
+          0,
+          0
+        ]
+      },
+      "accelerator/layout_device": {
+        "atlas_run_cycles": 112930355,
+        "launches": 185,
+        "mxu0_busy": 0,
+        "mxu1_busy": 0,
+        "vpu_busy": 14593280,
+        "dma_load_bytes": 50853120,
+        "dma_store_bytes": 50853120,
+        "dma_bytes_per_run_cycle": 0.9006102920689482,
+        "dma_errors": 0,
+        "bins": [
+          98337075,
+          0,
+          0,
+          0,
+          14593280,
+          0,
+          0,
+          0
+        ]
+      },
+      "accelerator/pointwise": {
+        "atlas_run_cycles": 47548509,
+        "launches": 346,
+        "mxu0_busy": 0,
+        "mxu1_busy": 0,
+        "vpu_busy": 837980,
+        "dma_load_bytes": 49696768,
+        "dma_store_bytes": 26402816,
+        "dma_bytes_per_run_cycle": 1.6004620460338725,
+        "dma_errors": 0,
+        "bins": [
+          46710529,
+          0,
+          0,
+          0,
+          837980,
+          0,
+          0,
+          0
+        ]
+      },
+      "accelerator/pointwise_math": {
+        "atlas_run_cycles": 6388988,
+        "launches": 83,
+        "mxu0_busy": 0,
+        "mxu1_busy": 0,
+        "vpu_busy": 965742,
+        "dma_load_bytes": 4694016,
+        "dma_store_bytes": 4558848,
+        "dma_bytes_per_run_cycle": 1.4482518984227235,
+        "dma_errors": 0,
+        "bins": [
+          5423246,
+          0,
+          0,
+          0,
+          965742,
+          0,
+          0,
+          0
+        ]
+      },
+      "accelerator/reduction": {
+        "atlas_run_cycles": 2564725,
+        "launches": 33,
+        "mxu0_busy": 0,
+        "mxu1_busy": 0,
+        "vpu_busy": 255024,
+        "dma_load_bytes": 3244032,
+        "dma_store_bytes": 135168,
+        "dma_bytes_per_run_cycle": 1.31756816032908,
+        "dma_errors": 0,
+        "bins": [
+          2309701,
+          0,
+          0,
+          0,
+          255024,
+          0,
+          0,
+          0
+        ]
+      },
+      "accelerator/select_keep_masked_softmax": {
+        "atlas_run_cycles": 22806831,
+        "launches": 16,
+        "mxu0_busy": 0,
+        "mxu1_busy": 0,
+        "vpu_busy": 860160,
+        "dma_load_bytes": 22806528,
+        "dma_store_bytes": 14942208,
+        "dma_bytes_per_run_cycle": 1.655150424011122,
+        "dma_errors": 0,
+        "bins": [
+          21946671,
+          0,
+          0,
+          0,
+          860160,
+          0,
+          0,
+          0
+        ]
+      },
+      "outside_window": {
+        "atlas_run_cycles": 8,
+        "launches": 2,
+        "mxu0_busy": 0,
+        "mxu1_busy": 0,
+        "vpu_busy": 0,
+        "dma_load_bytes": 0,
+        "dma_store_bytes": 0,
+        "dma_bytes_per_run_cycle": 0.0,
+        "dma_errors": 0,
+        "bins": [
+          8,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    }
+  },
+  "evidence_sha256": {
+    "AUTOCOUNTERFILE0.csv": "771e36f45115f12b5ecf79e95d4471d5bce37c4dd5b064f9933a2fb0e7604549",
+    "HW_CFG_SUMMARY": "fbd3dc80f395b4c30ef3540773c6eabebffa8ffeca819490a063d67413f60bc5",
+    "memory_stats0.csv": "c4839c63507c81ada148e38496a3192c92d9cc65bfb463d4d068a0896bc2f3af",
+    "queue-job.json": "9a3d4d5dd747d004497a7c4509418e8a0f67890f152eab63e1c20e9659b387a1",
+    "sim-run.sh": "dbb12d4af52377e984b8272482352eabff9ef28d0e531c56768e503683802409",
+    "uartlog": "1d3019536632a9ecca5d3ac1d4b9fe62be56632f4971b244a817e8c3912efb11"
+  }
+}
