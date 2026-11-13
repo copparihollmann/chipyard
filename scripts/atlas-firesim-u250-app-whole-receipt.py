@@ -53,15 +53,74 @@ def autocounter(path: Path) -> dict[str, int]:
     return {e: int(last[i]) for e, i in idx.items()} | {"last_sample_cycle": int(last[1])}
 
 
-def autocounter_series(path: Path) -> tuple[list[int], dict[str, list[int]]]:
+RUN_EVENTS = ("atlas_roi_c00_markers", "atlas_run_cycles", "atlas_run_starts",
+              *(f"atlas_run_bin_{i}" for i in range(8)), "atlas_all_dma_get32", "atlas_all_dma_put32",
+              "atlas_all_dma_d_access_ack_data", "atlas_all_dma_d_access_ack", "atlas_all_dma_errors",
+              "atlas_all_dma_command")
+
+
+def has_run_bank(path: Path) -> bool:
+    with path.open(newline="") as stream:
+        rows = csv.reader(stream)
+        next(rows); next(rows)
+        return any(l.endswith("atlas_run_cycles") for l in next(rows))
+
+
+def attribute_run_bank(path: Path, window_start: int, window_end: int, marker0: tuple[int, int],
+                       per_call: list[dict], kinds_of: list[str]) -> dict:
+    """Execution-gated/ungated run-bank attribution (any package, profiled or not)."""
+    import bisect
+    t, cols = autocounter_series(path, RUN_EVENTS)
+    first = next(i for i, v in enumerate(cols["atlas_roi_c00_markers"]) if v >= 1)
+    lo = (t[first - 1] if first else 0) - marker0[1]
+    hi = t[first] - marker0[0]
+    offset = (lo + hi) // 2
+    starts = [window_start + c["start"] for c in per_call]
+    ends = [s0 + c["total"] for s0, c in zip(starts, per_call)]
+    acc: dict[str, collections.Counter] = collections.defaultdict(collections.Counter)
+    for k in range(1, len(t)):
+        mid = (t[k - 1] + t[k]) // 2 - offset
+        if not (window_start <= mid < window_end):
+            key = "outside_window"
+        else:
+            j = bisect.bisect_right(starts, mid) - 1
+            key = kinds_of[j] if 0 <= j < len(per_call) and mid < ends[j] else "between_calls"
+        for e in RUN_EVENTS[1:]:
+            d = cols[e][k] - cols[e][k - 1]
+            if d:
+                acc[key][e] += d
+
+    def summarize(c: collections.Counter) -> dict:
+        bins = [c[f"atlas_run_bin_{i}"] for i in range(8)]
+        load, store = 32 * c["atlas_all_dma_get32"], 32 * c["atlas_all_dma_put32"]
+        run = c["atlas_run_cycles"]
+        return {"atlas_run_cycles": run, "launches": c["atlas_run_starts"],
+                "mxu0_busy": sum(b for i, b in enumerate(bins) if i & 1),
+                "mxu1_busy": sum(b for i, b in enumerate(bins) if i & 2),
+                "vpu_busy": sum(b for i, b in enumerate(bins) if i & 4),
+                "dma_load_bytes": load, "dma_store_bytes": store,
+                "dma_bytes_per_run_cycle": (load + store) / run if run else None,
+                "dma_errors": c["atlas_all_dma_errors"], "bins": bins}
+
+    total = collections.Counter()
+    for key, c in acc.items():
+        if key != "outside_window":
+            total.update(c)
+    return {"alignment": {"offset_local_minus_mcycle": offset, "uncertainty_cycles": hi - lo,
+                          "sample_period_cycles": t[1] - t[0] if len(t) > 1 else None},
+            "window_total": summarize(total),
+            "by_region_kind": {k: summarize(v) for k, v in sorted(acc.items())}}
+
+
+def autocounter_series(path: Path, events: tuple[str, ...] = EVENTS) -> tuple[list[int], dict[str, list[int]]]:
     with path.open(newline="") as stream:
         rows = csv.reader(stream)
         next(rows); next(rows)
         labels = next(rows)
         for _ in range(4):
             next(rows)
-        idx = {e: next(i for i, l in enumerate(labels) if l.endswith(e)) for e in EVENTS}
-        t, cols = [], {e: [] for e in EVENTS}
+        idx = {e: next(i for i, l in enumerate(labels) if l.endswith(e)) for e in events}
+        t, cols = [], {e: [] for e in events}
         for row in rows:
             if len(row) != len(labels):
                 continue
@@ -238,6 +297,10 @@ def main() -> None:
                       (int(kmark[1], 16), int(kmark[2], 16)), per_call, kind_names)
             if kmark and per_call and "start" in per_call[0] and ac["atlas_roi_c00_markers"] > 2
             else "pending profiled package: needs per-launch C00 pairs (DMA25 ROI closes at every Atlas halt)"),
+        "run_bank": (attribute_run_bank(args.capture / "AUTOCOUNTERFILE0.csv", start, end,
+                                        (int(kmark[1], 16), int(kmark[2], 16)), per_call, kind_names)
+                     if kmark and per_call and "start" in per_call[0]
+                     and has_run_bank(args.capture / "AUTOCOUNTERFILE0.csv") else None),
         "evidence_sha256": {f.name: sha(f) for f in sorted(args.capture.iterdir()) if f.is_file()},
     }
     args.out.parent.mkdir(parents=True, exist_ok=True)

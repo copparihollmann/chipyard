@@ -97,7 +97,8 @@ def main() -> None:
             or src_receipt["system_window_boundary"] != BOUNDARY):
         raise ValueError("host ELF, packet, or source receipt chain differs")
     bit = package["files"]["bit"]
-    if sha(Path(bit["path"])) != bit["sha256"] or package["observer_events"] != 25:
+    ee290sim = package["schema"] == "atlas.firesim.u250_ee290sim_queue_package.v1"
+    if sha(Path(bit["path"])) != bit["sha256"] or package["observer_events"] != (41 if ee290sim else 25):
         raise ValueError("DMA25 bitstream differs from package")
     queue = json.loads((args.capture / "queue-job.json").read_text())
     pinned = {path: digest for path, digest in queue["committed_inputs"]["files"]}
@@ -129,6 +130,17 @@ def main() -> None:
             or events["atlas_dma_a_get32"] <= 0 or events["atlas_dma_a_put32"] <= 0):
         raise ValueError(f"Atlas DMA A/D handshake mismatch or error events: {events}")
     memory = fased(args.capture / "memory_stats0.csv")
+    run_bank = None
+    if ee290sim:
+        with (args.capture / "AUTOCOUNTERFILE0.csv").open(newline="") as stream:
+            rows = csv.reader(stream)
+            next(rows); next(rows)
+            labels = next(rows)
+            for _ in range(4):
+                next(rows)
+            last = [r for r in rows if len(r) == len(labels)][-1]
+        run_bank = {l.split("core_")[-1]: int(v) for l, v in zip(labels, last)
+                    if "atlas_run_" in l or "atlas_all_dma_" in l}
 
     probe = packet.get("schema") == "atlas.dma_concurrency_probe.v1"
     if probe:
@@ -155,7 +167,10 @@ def main() -> None:
         "schema": "atlas.firesim.u250_vision_qproj_dma25_physical.v1",
         "backend": "firesim",
         "platform": "physical U250 FireSim, Garden slot0 BDF 42:00.0, FASED DDR3 FR-FCFS 16GB quad-rank",
-        "configuration_id": "ee290-pinned-u250-15mhz-25event-dma-observer",
+        "backend_label": "firesim_ee290sim_direct_axi4" if ee290sim else "firesim_tethered_dma25_legacy",
+        "configuration_id": ("ee290sim-direct-axi4-u250-15mhz-41event" if ee290sim
+                             else "ee290-pinned-u250-15mhz-25event-dma-observer"),
+        "run_bank": run_bank,
         "queue_job_id": args.queue_job_id,
         "workload_scope": "single_linear_kernel",
         "site": packet.get("site", packet.get("purpose")),
