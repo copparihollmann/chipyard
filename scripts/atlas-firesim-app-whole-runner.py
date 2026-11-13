@@ -93,13 +93,17 @@ def main() -> None:
     p.add_argument("--ide-source", type=Path, required=True)
     p.add_argument("--build-dir", type=Path, required=True)
     p.add_argument("--out-dir", type=Path, required=True)
+    p.add_argument("--bind-parameters", action="store_true",
+                   help="device-resident packages: PT_LOAD the full parameter blob and call the "
+                        "generated <app>_bind_parameters (SHA check + resident weight upload) before "
+                        "the warm window; its cycles and io are reported separately (G record)")
     p.add_argument("--device-memory-map", type=Path,
                    help="compiler device-memory-map.json for device-resident builds: entries with "
                         "address, bytes and optional init (file relative to the package, or "
                         "parameters byte offset); switches to the device-resident layout")
     args = p.parse_args()
     pkg, out = args.package.resolve(), args.out_dir.resolve()
-    layout = RESIDENT if args.device_memory_map else STAGED
+    layout = RESIDENT if (args.device_memory_map or args.bind_parameters) else STAGED
     DEVICE_WINDOW = layout["device"]
     IO_BASE, IO_END = layout["io"]
     PARAM_BASE = layout["params"]
@@ -132,15 +136,20 @@ def main() -> None:
 
     # Device I/O must stay in the reserved window.
     dev = [(int(a), int(n)) for a, n in re.findall(
-        r"io\.(?:write|read)\(region->io\.context,(\d+)ULL,[^;]*?,(\d+)u\)\) return REGION_\d+_MEMORY_ERROR", src)]
+        r"io\.(?:write|read)\(region->io\.context,(\d+)(?:ULL|u),[^;]*?,(\d+)u\)\)", src)]
+    dmap = iface.get("platform_binding", {}).get("device_memory_map")
+    if dmap:
+        dev += [(int(r["address"]), int(r["bytes"])) for r in dmap["fixed_ranges"]]
     lo, hi = min(a for a, _ in dev), max(a + n for a, n in dev)
     if not (DEVICE_WINDOW[0] <= lo and hi <= DEVICE_WINDOW[1]):
-        raise ValueError("device I/O outside reserved window")
+        raise ValueError(f"device I/O 0x{lo:x}..0x{hi:x} outside reserved device range")
     # Parameter ports referenced by any call (others are never read).
     used = sorted({int(k) for m in blocks.values()
                    for k in re.findall(r"buffers\[(\d+)\]", m["ins"] + m["outs"])})
     ranges = sorted((int(mm[1]), int(entries[k][1])) for k in used
                     if (mm := re.fullmatch(r"parameters->data\+(\d+)u", entries[k][0])))
+    if args.bind_parameters:   # bind hashes and uploads the whole blob
+        ranges = [(0, params_bin.stat().st_size)]
     merged: list[list[int]] = []
     for off, n in ranges:
         if merged and off <= merged[-1][1] + 65536:
@@ -309,6 +318,13 @@ int main(void) {{
   if (rc) {{ begin('F'); h32(2); h32((uint32_t)rc); tx('\\n'); return 1; }}
   const application_parameters prm = {{(const unsigned char *)0x{PARAM_BASE:x}u, {param_bytes}u, 0}};
   const application_parameters *parameters = &prm;
+  {"" if not args.bind_parameters else f"""{{ uint64_t g0 = cycle();
+    int brc = application_bind_parameters(&ctx, (const void *)0x{PARAM_BASE:x}ull, {param_bytes}u);
+    uint64_t g1 = cycle();
+    begin('G'); h64(g1 - g0); h32((uint32_t)brc); h64(io_w_bytes); h64(io_w_cycles); h64(host.launches); tx('\\n');
+    if (brc) return 1;
+    io_cycles = io_w_cycles = io_r_cycles = io_w_bytes = io_r_bytes = io_w_calls = io_r_calls = 0;
+    parameters = &ctx.parameters; }}"""}
   const void *const inputs[{len(ins)}] = {{{", ".join(f"(const void *)0x{a:x}u" for a in in_addr)}}};
   void *const outputs[{len(exp)}] = {{{", ".join(f"(void *)0x{a:x}u" for a in out_addr)}}};
   unsigned char *workspace = ctx.workspace;

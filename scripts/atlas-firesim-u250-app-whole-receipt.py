@@ -212,6 +212,12 @@ def main() -> None:
     start, end = int(w[1], 16), int(w[2], 16)
     m0, m1 = int(w[3], 16), int(w[4], 16)
     fail = re.search(r"(?m)^F([0-9a-f]{8})([0-9a-f]{8})([0-9a-f]{8})$", log)
+    g = re.search(r"(?m)^G([0-9a-f]{16})([0-9a-f]{8})([0-9a-f]{16})([0-9a-f]{16})([0-9a-f]{16})$", log)
+    bind = None if not g else {"bind_parameters_cycles": int(g[1], 16), "status": int(g[2], 16),
+                                "io_write_bytes": int(g[3], 16), "io_write_cycles": int(g[4], 16),
+                                "atlas_launches": int(g[5], 16),
+                                "scope": "application_bind_parameters before the warm window: SHA-256 of the "
+                                         "parameter blob + resident weight packing/upload"}
     atlas_total, host_total, gap_print = one("A", 3)
     load, start_t, wait, launches, image_loads, reuses, imem_words = one("H", 7)
     w_cyc, r_cyc, w_bytes, r_bytes, w_calls, r_calls = one("Q", 6)
@@ -282,6 +288,7 @@ def main() -> None:
             "between_calls_and_output_copies": window - atlas_total - host_total,
             "  of_which_progress_uart": gap_print,
         },
+        "bind_parameters": bind,
         "host_io": {"write_bytes": w_bytes, "read_bytes": r_bytes, "write_calls": w_calls,
                     "read_calls": r_calls},
         "atlas_runtime": {"launches": launches, "image_loads": image_loads, "image_reuses": reuses,
