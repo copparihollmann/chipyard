@@ -59,7 +59,8 @@ def main() -> None:
     probes = {"atlas.firesim.dram_reach_probe_elf.v1": "dram-reach-probe",
               "atlas.firesim.coherence_probe_elf.v1": "coherence-probe",
               "atlas.firesim.app_whole_runner_elf.v1": "app-whole",
-              "atlas.firesim.k64_control_elf.v1": "k64-dram"}
+              "atlas.firesim.k64_control_elf.v1": "k64-dram",
+              "atlas.firesim.upstream_kernel_host_elf.v1": "upstream-kernels"}
     if (schema != "atlas.firesim.vision_qproj_host_elf.v1" and schema not in probes) \
             or receipt["elf_sha256"] != sha(elf):
         raise ValueError("host ELF differs from its build receipt")

@@ -1,0 +1,69 @@
+{
+  "schema": "atlas.firesim.u250_target_dram_reach_probe.v2",
+  "backend": "firesim_ee290sim_direct_axi4",
+  "queue_job_id": 4129,
+  "bitstream_sha256": "8f0e5cca19d93a992bf8fcea61b734de71dbc519c8197d2773c9991ef39f6d8c",
+  "elf_sha256": "52cedc269474f3fcd349aa83e0127bf2c24b7a8a20b54403c013fa4ccc648526",
+  "configured_target_dram": {
+    "base": 2147483648,
+    "bytes": 17179869184,
+    "evidence": "FireSimEE290SimConfig WithExtMemSize(16 GiB); DTS memory@80000000 reg 0x4_0000_0000"
+  },
+  "probes": [
+    {
+      "index": 0,
+      "address": "0xfffff000",
+      "dram_offset": "0x7ffff000",
+      "mismatch_words_of_1024": 0
+    },
+    {
+      "index": 1,
+      "address": "0x17ffff000",
+      "dram_offset": "0xfffff000",
+      "mismatch_words_of_1024": 880
+    },
+    {
+      "index": 2,
+      "address": "0x27ffff000",
+      "dram_offset": "0x1fffff000",
+      "mismatch_words_of_1024": 816
+    },
+    {
+      "index": 3,
+      "address": "0x37ffff000",
+      "dram_offset": "0x2fffff000",
+      "mismatch_words_of_1024": 752
+    },
+    {
+      "index": 4,
+      "address": "0x47ffff000",
+      "dram_offset": "0x3fffff000",
+      "mismatch_words_of_1024": 624
+    }
+  ],
+  "pre_write_reads": {
+    "00000000": "fcd8864f",
+    "00000001": "9b908654",
+    "00000002": "9b908654",
+    "00000003": "9b908654",
+    "00000004": "9b908654"
+  },
+  "reading": [
+    "Probe pages at DRAM offsets 4,8,12,16 GiB - 4 KiB (all = 0xFFFF_F000 mod 4 GiB) read job 4087's last-written 0x4_7FFF_F000 pattern before any write, and after distinct writes + cache eviction each shows partial mismatches set by write-back order: one physical page.",
+    "The 2 GiB - 4 KiB page (0x7FFF_F000 mod 4 GiB) is exact.",
+    "Conclusion: physical target DRAM aliases modulo 4 GiB on this image too (FPGA-side mapping, independent of the target memory system)."
+  ],
+  "usable_unique_target_dram": {
+    "start": "0x80000000",
+    "end_exclusive": "0x180000000",
+    "bytes": 4294967296
+  },
+  "evidence_sha256": {
+    "AUTOCOUNTERFILE0.csv": "19d1f652057696ff57112401e6777732a92394425ad29ac77d00cd773fb9133b",
+    "HW_CFG_SUMMARY": "857c5fe043754054d088cfcf4311cb05f19e2df857ebdc47912cc37b0d8837af",
+    "memory_stats0.csv": "12c479bbce9406634108f29b672ee050fe61080dc083b604343d0b7c15ad11cc",
+    "queue-job.json": "337a1493b9045efe40c90f355bbe6831b6141249bac7e83773906c0618a3bc4c",
+    "sim-run.sh": "52a06e45a907c5782a0f8162a59fd85a2e37b1c880062718d3891065afe7ad8d",
+    "uartlog": "cc726e9f9872c58a87fe858e71c7d44922df8397ce60f84f2a749f1d8c6fd3f0"
+  }
+}
