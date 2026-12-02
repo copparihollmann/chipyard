@@ -1,0 +1,83 @@
+{
+  "schema": "atlas.firesim.u250_n128_hardware_receipt.v1",
+  "queue_job_id": 4052,
+  "backend": "FireSim U250 hardware",
+  "configuration_id": "ee290-pinned-u250-15mhz-15event-n128-baseline",
+  "workload_scope": "diagnostic",
+  "stage_id": "expert.0.mlp.gate_n128_quantized_chain",
+  "phase_id": "gate_n128",
+  "window_id": "atlas.dbg1_c00_delta32.v1",
+  "source_manifest_sha256": "036cbcf8ed4f919fa811d8c4dcd7fef02798176b735bfba8f5326d4364c2f084",
+  "program_sha256": "c4df9e3d247660c141726ae31398a0fbcdfeaaed1ae079f059b1f87c8598c5af",
+  "source_model_receipt_sha256": "752db339e18703710c349b48af5c0adc31f9e939345e93287bf5cf9a91040dcf",
+  "host_elf_sha256": "dedb591123bc5a83553a63faa6d34c77e8ca4cf841f9b085d356c4c046241cb7",
+  "bitstream_sha256": "b200bf8a572b4ee97376d5645cf86190ac8382d054f2eca74acfb39ef3dc3174",
+  "input_sha256": "8596dbc579fb53dd38a8a6b18ad80ce7f5fe4434cb219c93a9a30680f77c6437",
+  "input_hash_scope": "manifest input-region bytes concatenated in order; output sentinel separate",
+  "output_sha256": "51791eedb1e324de2f7f0c15314305c5cf17ed0b2b730cfdd42db306aa40bbda",
+  "output_hash_scope": "host compared all 4096 output words against this expected output",
+  "output_validated": true,
+  "target_cycles": 20116,
+  "instret": 2855,
+  "target_clock_hz": 500000000,
+  "fpga_host_clock_hz": 15000000,
+  "occupancy": {
+    "first_c00_target_cycle": 101628000,
+    "last_sample_target_cycle": 499999000,
+    "c00_markers": 2,
+    "raw_roi_cycles": 20117,
+    "raw_bins": [
+      4265,
+      3056,
+      84,
+      136,
+      6852,
+      2816,
+      268,
+      2640
+    ],
+    "target_cycles": 20116,
+    "bins": [
+      4264,
+      3056,
+      84,
+      136,
+      6852,
+      2816,
+      268,
+      2640
+    ],
+    "mxu0_compute_busy_cycles": 8648,
+    "mxu1_compute_busy_cycles": 3128,
+    "vpu_busy_cycles": 12576,
+    "mxu0_data_busy": 6288,
+    "mxu1_data_busy": 3072,
+    "mxu0_cmd_issue": 372,
+    "mxu1_cmd_issue": 188,
+    "vpu_cmd_issue": 196
+  },
+  "source_valid_macs_by_unit": {
+    "MXU0": 2304000,
+    "MXU1": 2304000
+  },
+  "nominal_peak_macs_per_cycle_by_unit": {
+    "MXU0": 1024,
+    "MXU1": 1024
+  },
+  "peak_basis": "structural_nominal",
+  "work_count_scope": "source/model useful MACs, not hardware MAC event counts; 32x32x32 MACs per 32-cycle tile initiation is an uncalibrated structural upper bound",
+  "boundary_correction": "subtract one measured idle tail C00 cycle from raw ROI/bin0",
+  "atlas_dma_bytes": 0,
+  "atlas_dram_bytes": 0,
+  "host_mmio_staging_bytes_declared": 216224,
+  "full_prelaunch_vmem_hash_claimed": false,
+  "simulator_clean_exit": false,
+  "simulator_exit_detail": "post-UART simulator exit did not complete cleanly",
+  "evidence_sha256": {
+    "HW_CFG_SUMMARY": "7a1ada85097618a095eda651acbf22faa057f10cbebc2ab468b35e95bbfce0c8",
+    "AUTOCOUNTERFILE0.csv": "954fde17134df6bc59d95a66857a9671975e6b0fd0d18dcc2838a990518de8a6",
+    "uartlog": "c1432c4cc536cf4c9981cb41af57823607429e3f2f88211fb34f9723b6cb5c38",
+    "sim-run.sh": "36edb26e3397dc13345c454816730476c5ddbd62cbc09c91a551ff39c1452d98",
+    "memory_stats0.csv": "e5862205be74fe5356986681121c44ad4ac46e2777aba340db97255d45c45932"
+  }
+}

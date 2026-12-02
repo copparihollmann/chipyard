@@ -1,0 +1,103 @@
+{
+  "schema": "atlas.firesim.u250_k64_dma25_ddr3_physical.v1",
+  "backend": "firesim_u250_physical",
+  "configuration_id": "ee290-pinned-u250-15mhz-25event-k64-dram",
+  "queue_job_id": 4067,
+  "workload_scope": "diagnostic",
+  "stage_id": "expert.0.mlp.down_k64_dram_older_quantization",
+  "window_id": "atlas.dbg1_c00_delta32.v1",
+  "source_manifest_sha256": "82e290c4c94f9dca8d9f5f29ec96922dee13be09eaf7763f556198992978cee7",
+  "program_sha256": "8c7160ab7757e2293ad200620c17484725c15a6b39a9875eddcf2d898839b999",
+  "host_elf_sha256": "c79787334ebb925ded72ddf1217decf01b997815c105e3cfc474afb4c8725da9",
+  "bitstream_sha256": "523f568fd1012359582d102e9093b44c8499d95d6a995878cd7788a42dda580d",
+  "output_sha256": "c0925900e4c72124ff290b6d379a6d18da3aab371de4f6b16dad3a61c2f0ca68",
+  "output_hash_scope": "Rocket host compared all 512 DRAM output and 1536 input words",
+  "output_validated": true,
+  "target_cycles": 16036,
+  "instret": 105,
+  "target_clock_hz": 500000000,
+  "fpga_host_clock_hz": 15000000,
+  "occupancy": {
+    "first_c00_target_cycle": 100376000,
+    "last_sample_target_cycle": 499999000,
+    "c00_markers": 2,
+    "raw_roi_cycles": 16037,
+    "raw_bins": [
+      15458,
+      188,
+      0,
+      0,
+      391,
+      0,
+      0,
+      0
+    ],
+    "target_cycles": 16036,
+    "bins": [
+      15457,
+      188,
+      0,
+      0,
+      391,
+      0,
+      0,
+      0
+    ],
+    "mxu0_compute_busy_cycles": 188,
+    "mxu1_compute_busy_cycles": 0,
+    "vpu_busy_cycles": 391,
+    "mxu0_data_busy": 164,
+    "mxu1_data_busy": 0,
+    "mxu0_cmd_issue": 9,
+    "mxu1_cmd_issue": 0,
+    "vpu_cmd_issue": 6
+  },
+  "boundary_correction": "one measured second-C00 idle-tail cycle removed from raw bin0",
+  "parity_with_15event_job_4051": {
+    "dbg1": 16036,
+    "instret": 105,
+    "corrected_bins": [
+      15457,
+      188,
+      0,
+      0,
+      391,
+      0,
+      0,
+      0
+    ]
+  },
+  "atlas_dma_roi_events": {
+    "atlas_dma_a_get32": 192,
+    "atlas_dma_a_put32": 64,
+    "atlas_dma_a_bad_size": 0,
+    "atlas_dma_a_bad_align": 0,
+    "atlas_dma_a_other_opcode": 0,
+    "atlas_dma_d_access_ack_data": 192,
+    "atlas_dma_d_access_ack": 64,
+    "atlas_dma_d_denied": 0,
+    "atlas_dma_d_corrupt": 0,
+    "atlas_dma_command": 5
+  },
+  "atlas_dma_beat_bytes": 32,
+  "compiled_dma_load_bytes": 6144,
+  "compiled_dma_store_bytes": 2048,
+  "observed_dma_load_request_bytes": 6144,
+  "observed_dma_store_request_bytes": 2048,
+  "fased_whole_host_transactions": {
+    "totalReads": 597,
+    "totalReadBeats": 3980,
+    "totalWrites": 73,
+    "totalWriteBeats": 328
+  },
+  "fased_transaction_scope": "whole Rocket host+Atlas execution; not exact DBG1 ROI",
+  "simulator_clean_exit": false,
+  "evidence_sha256": {
+    "HW_CFG_SUMMARY": "19517cbc423d1660b99e018ba4277595b1d35829aecffad0e18668fb22e53415",
+    "AUTOCOUNTERFILE0.csv": "a1d3dec2c0552060a4786dbc89406a3b592a75ef062d5f66e4167ac98f52ada5",
+    "uartlog": "0a082e76763670d6d6f7ece200366a13f0213ed1f1048459d0fa968e92411875",
+    "queue-job.json": "c9e72669a52a24159e3d5bbd82fd5987bb64471ec3666cbf2b71e383188d5c18",
+    "sim-run.sh": "ef0ab3354565de9f85464f1f54220282ad17829492a80d91a8548239f5418c05",
+    "memory_stats0.csv": "f6bb081873c04b7cbfed8cb4746b38450b3440a8335dc765d3df5e426a7a7449"
+  }
+}

@@ -1,0 +1,119 @@
+{
+  "schema": "atlas.firesim.u250_app_whole_dma25_physical.v1",
+  "queue_job_id": 4216,
+  "package": "/scratch/agustin/merlin/tasks/smolvla-compiler-utilization-20261111/.tmp/compile-decode-v1",
+  "manifest_sha256": "f45ab1b5e777fbd4f423712a0524afa26be45e0c62c5ba01fac2dea31708ba5c",
+  "elf_sha256": "56ebf5f2b0a4f60c56327ecb9b672b84fc9d2b510430a0862879c6bab94073b1",
+  "bitstream_sha256": "523f568fd1012359582d102e9093b44c8499d95d6a995878cd7788a42dda580d",
+  "expected_npz_sha256": "804d43f229bf9a0e9c00f80c98bd6d0eb2fc1bb3f3b8e51e9c41bf46f9d3ad36",
+  "outputs_bit_exact_vs_npu_model_functional": true,
+  "output_checks": [
+    {
+      "output": 0,
+      "mismatch_words": 0,
+      "first_mismatch_word": 4294967295
+    }
+  ],
+  "failed_call": null,
+  "calls_recorded": 1,
+  "system_window": {
+    "boundary": "inputs_and_weights_ready_in_dram_to_outputs_ready_in_dram",
+    "start_cycle": 13129,
+    "end_cycle": 145139,
+    "session_id": "garden-u250-queue4216",
+    "clock_id": "chiptop0_host_core_mcycle",
+    "clock_hz": 500000000,
+    "atlas_clock_hz": 500000000,
+    "clock_basis": "simulated_target",
+    "includes_required_transfers": true,
+    "includes_required_host_execution": true,
+    "includes_validation": false,
+    "inference_qualified": true,
+    "evidence_sha256": "09cbccec74f549f327626a93051a661615cff89afc3841d8c0dfcacc71c5506e"
+  },
+  "decomposition_cycles": {
+    "warm_window": 132010,
+    "atlas_region_calls": 130121,
+    "  atlas_wait_for_completion (runtime wait_ticks)": 29164,
+    "  program_load_to_imem (runtime load_ticks)": 15852,
+    "  launch_start (runtime start_ticks)": 3459,
+    "  host_io_copy_to_device (io.write)": 20378,
+    "  host_io_copy_from_device (io.read)": 8729,
+    "  other_host_work_in_atlas_calls (conversion/packing/dispatch)": 52539,
+    "host_region_calls": 0,
+    "between_calls_and_output_copies": 1889,
+    "  of_which_progress_uart": 0
+  },
+  "bind_parameters": null,
+  "host_io": {
+    "write_bytes": 6400,
+    "read_bytes": 1200,
+    "write_calls": 10,
+    "read_calls": 10
+  },
+  "atlas_runtime": {
+    "launches": 10,
+    "image_loads": 1,
+    "image_reuses": 9,
+    "imem_words_written": 515
+  },
+  "dma25_roi": {
+    "scope": "two C00 marker launches bracketing the warm window",
+    "atlas_roi_cycles": 4,
+    "atlas_roi_c00_markers": 2,
+    "atlas_bin_0": 4,
+    "atlas_bin_1": 0,
+    "atlas_bin_2": 0,
+    "atlas_bin_3": 0,
+    "atlas_bin_4": 0,
+    "atlas_bin_5": 0,
+    "atlas_bin_6": 0,
+    "atlas_bin_7": 0,
+    "atlas_mxu0_data_busy": 0,
+    "atlas_mxu1_data_busy": 0,
+    "atlas_mxu0_cmd_issue": 0,
+    "atlas_mxu1_cmd_issue": 0,
+    "atlas_vpu_cmd_issue": 0,
+    "atlas_dma_a_get32": 0,
+    "atlas_dma_a_put32": 0,
+    "atlas_dma_a_bad_size": 0,
+    "atlas_dma_a_bad_align": 0,
+    "atlas_dma_a_other_opcode": 0,
+    "atlas_dma_d_access_ack_data": 0,
+    "atlas_dma_d_access_ack": 0,
+    "atlas_dma_d_denied": 0,
+    "atlas_dma_d_corrupt": 0,
+    "atlas_dma_command": 0,
+    "last_sample_cycle": 1499900000,
+    "atlas_dma_load_request_bytes": 0,
+    "atlas_dma_store_request_bytes": 0,
+    "handshakes_match_no_errors": true
+  },
+  "fased_whole_simulation": {
+    "totalReads": 722,
+    "totalReadBeats": 5405,
+    "totalWrites": 181,
+    "totalWriteBeats": 1288,
+    "rrespError": 0,
+    "brespError": 0,
+    "samples": 30000
+  },
+  "by_region_kind": {
+    "accelerator/layout_device": {
+      "calls": 1,
+      "total": 130121,
+      "wait": 29164,
+      "io": 29107
+    }
+  },
+  "occupancy_per_kernel": "pending profiled package: needs per-launch C00 pairs (DMA25 ROI closes at every Atlas halt)",
+  "run_bank": null,
+  "evidence_sha256": {
+    "AUTOCOUNTERFILE0.csv": "d4d9f2be50ae049250a10b7a2d281ee938cd5c5c57245995f7ce62c1be12abb2",
+    "HW_CFG_SUMMARY": "6518b8b5d6b32055df3e8f3cd7785ca5ea470fee2f49641cbf8092c9126c4767",
+    "memory_stats0.csv": "e70c6dc930f8dbf63350c8c13ae8015516083068f6a728922d8b948038179926",
+    "queue-job.json": "c691ea70ee5950a4fc73b5eb299ac8aa75e6113150aeee3061e4822ed0412a58",
+    "sim-run.sh": "0378064e31605cbb4a5b8ca22230c74b16bd9c57491f2dee435946417563648d",
+    "uartlog": "09cbccec74f549f327626a93051a661615cff89afc3841d8c0dfcacc71c5506e"
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "schema": "atlas.firesim.u250_host_atlas_coherence_probe.v1",
+  "backend": "firesim_ee290sim_direct_axi4",
+  "queue_job_id": 4131,
+  "bitstream_sha256": "8f0e5cca19d93a992bf8fcea61b734de71dbc519c8197d2773c9991ef39f6d8c",
+  "host_elf_sha256": "f6c44f5817ffaf0b0262cd9e3fface12e112d17e6b952a5e54c517fa8cea7667",
+  "phases": [
+    {
+      "phase": 1,
+      "dbg1": 6494,
+      "instret": 105,
+      "output_mismatch_words": 0,
+      "input_mismatch_words": 0,
+      "sentinel_mismatch_words": 0,
+      "host_window_cycles": 9261
+    },
+    {
+      "phase": 2,
+      "dbg1": 5662,
+      "instret": 105,
+      "output_mismatch_words": 0,
+      "input_mismatch_words": 0,
+      "sentinel_mismatch_words": 0,
+      "host_window_cycles": 8387
+    }
+  ],
+  "result": "coherent in both directions (cached host staging and dirty/pre-read output lines exact)",
+  "note": "K64 DBG1 with PT_LOAD staging is 5,001 (job 4127); cache-resident operands give 6,494 / 5,662.",
+  "evidence_sha256": {
+    "AUTOCOUNTERFILE0.csv": "2cf88186ae4978ce0f644ec5350c7e47c8892e4bdbeedb1530f43cfa5a91699f",
+    "HW_CFG_SUMMARY": "8c5feca35f5bb41d1ed96880b96f3c0b60f07f0a21889a6617d903d53e3cffd0",
+    "memory_stats0.csv": "e7e71fe3725218fa958fb09072ba09c0a371af1be148a54cc8ad55e278690497",
+    "queue-job.json": "3fcffd728f2dbacce29a33bfa75eb2e2c882ccf8fe629509f47c826637a632f1",
+    "sim-run.sh": "b76f4224e3501a07794e72a740d4f0a533d5ec513a9672d201a8c2cfb1b99c5f",
+    "uartlog": "c2ba2778c55c1cc6221e2205d5563041a24e3d182dc06983b419046d744b8b1a"
+  }
+}

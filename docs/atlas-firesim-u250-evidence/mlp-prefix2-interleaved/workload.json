@@ -1,0 +1,19 @@
+{
+  "schema": "atlas.smolvla.workload.v1",
+  "model_revision": "lerobot/smolvla_base@c83c3163b8ca9b7e67c509fffd9121e66cb96205",
+  "quantization_id": "d7d39a3e531496b9fcc3c94bf52dad952854ec839e6a152756e1e2335b597ce6",
+  "workload_scope": "diagnostic",
+  "source_abi_sha256": "152378a4d87652cbc3eb1d78a215f206f801e929430af19dc857a3145eff4e29",
+  "source_fixture_sha256": "d567373e2c787915b556a39f13d045c465af795579c7f76a56c047bada956a3f",
+  "diagnostic_kind": "connected_source_prefix; two of the complete MLP's phases",
+  "stages": [
+    {
+      "id": "expert.0.mlp.connected_prefix2",
+      "invocations": 1,
+      "phases": [
+        "prepack_m0_activation",
+        "producer_m0_k00"
+      ]
+    }
+  ]
+}

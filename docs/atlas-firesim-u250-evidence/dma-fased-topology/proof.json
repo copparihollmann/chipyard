@@ -1,0 +1,2792 @@
+{
+  "schema": "atlas.firesim.dma_probe_proof.v1",
+  "qualification_status": "atlas_dma_to_fased_topology_qualified",
+  "workload_scope": "synthetic_topology_probe",
+  "memory_scenario": "firesim_ddr3",
+  "memory_path_id": "chiptop0_serialtl_chiptop1_axi_fased_ddr3_sg093_500mhz_6b8b98ee152a",
+  "window_id": "atlas.dbg1_c00_delta32.v1",
+  "program_sha256": "5fee155b6d236b9df489537b1deeecd6abb2dbd01b23d26096072e9bba4531eb",
+  "input_sha256": "016e59fe20485777572a5865a84df5f1d6b9741c1473893e100beae95e09abe0",
+  "output_sha256": "c3b1328f43b508438b1dad8b4e8fd4ba30509167d6cd081a94df18271e136273",
+  "output_validated": true,
+  "target_cycles": 8064,
+  "instret": 43,
+  "atlas_dma_load_request_bytes": 2048,
+  "atlas_dma_store_request_bytes": 2048,
+  "atlas_dma_total_request_bytes": 4096,
+  "atlas_dma_beat_bytes": 32,
+  "occupancy": {
+    "raw_roi_cycles": 8065,
+    "raw_bins": [
+      8000,
+      0,
+      0,
+      0,
+      65,
+      0,
+      0,
+      0
+    ],
+    "target_cycles_dbg1": 8064,
+    "occupancy_bins": [
+      7999,
+      0,
+      0,
+      0,
+      65,
+      0,
+      0,
+      0
+    ],
+    "c00_markers": 2,
+    "marker_target_cycle_samples": [
+      143000,
+      151000
+    ],
+    "sample_precision_target_cycles": 1000,
+    "dma_event_counts": {
+      "dma_a_get32": 64,
+      "dma_a_put32": 64,
+      "dma_a_bad_size": 0,
+      "dma_a_bad_align": 0,
+      "dma_a_other_opcode": 0,
+      "dma_d_access_ack_data": 64,
+      "dma_d_access_ack": 64,
+      "dma_d_denied": 0,
+      "dma_d_corrupt": 0,
+      "dma_command": 2
+    },
+    "atlas_dma_load_request_bytes": 2048,
+    "atlas_dma_store_request_bytes": 2048,
+    "request_byte_semantics": "32-byte TileLink A beats, equal to this probe's 2KiB load/store payloads"
+  },
+  "runs": {
+    "candidate": {
+      "payload_ascii": "K00001f800000002b\n",
+      "output_validated_words": 512,
+      "target_cycles_dbg1": 8064,
+      "instret": 43,
+      "fased_total": {
+        "totalReads": 332,
+        "totalReadBeats": 2358,
+        "totalWrites": 69,
+        "totalWriteBeats": 296
+      },
+      "fased_sample_series": [
+        {
+          "totalReads": 0,
+          "totalReadBeats": 0,
+          "totalWrites": 0,
+          "totalWriteBeats": 0
+        },
+        {
+          "totalReads": 0,
+          "totalReadBeats": 0,
+          "totalWrites": 0,
+          "totalWriteBeats": 0
+        },
+        {
+          "totalReads": 0,
+          "totalReadBeats": 0,
+          "totalWrites": 0,
+          "totalWriteBeats": 0
+        },
+        {
+          "totalReads": 0,
+          "totalReadBeats": 0,
+          "totalWrites": 0,
+          "totalWriteBeats": 0
+        },
+        {
+          "totalReads": 0,
+          "totalReadBeats": 0,
+          "totalWrites": 0,
+          "totalWriteBeats": 0
+        },
+        {
+          "totalReads": 0,
+          "totalReadBeats": 0,
+          "totalWrites": 0,
+          "totalWriteBeats": 0
+        },
+        {
+          "totalReads": 0,
+          "totalReadBeats": 0,
+          "totalWrites": 0,
+          "totalWriteBeats": 0
+        },
+        {
+          "totalReads": 0,
+          "totalReadBeats": 0,
+          "totalWrites": 0,
+          "totalWriteBeats": 0
+        },
+        {
+          "totalReads": 0,
+          "totalReadBeats": 0,
+          "totalWrites": 0,
+          "totalWriteBeats": 0
+        },
+        {
+          "totalReads": 0,
+          "totalReadBeats": 0,
+          "totalWrites": 0,
+          "totalWriteBeats": 0
+        },
+        {
+          "totalReads": 0,
+          "totalReadBeats": 0,
+          "totalWrites": 0,
+          "totalWriteBeats": 0
+        },
+        {
+          "totalReads": 0,
+          "totalReadBeats": 0,
+          "totalWrites": 0,
+          "totalWriteBeats": 0
+        },
+        {
+          "totalReads": 0,
+          "totalReadBeats": 0,
+          "totalWrites": 0,
+          "totalWriteBeats": 0
+        },
+        {
+          "totalReads": 0,
+          "totalReadBeats": 0,
+          "totalWrites": 0,
+          "totalWriteBeats": 0
+        },
+        {
+          "totalReads": 0,
+          "totalReadBeats": 0,
+          "totalWrites": 0,
+          "totalWriteBeats": 0
+        },
+        {
+          "totalReads": 0,
+          "totalReadBeats": 0,
+          "totalWrites": 0,
+          "totalWriteBeats": 0
+        },
+        {
+          "totalReads": 0,
+          "totalReadBeats": 0,
+          "totalWrites": 0,
+          "totalWriteBeats": 0
+        },
+        {
+          "totalReads": 0,
+          "totalReadBeats": 0,
+          "totalWrites": 0,
+          "totalWriteBeats": 0
+        },
+        {
+          "totalReads": 0,
+          "totalReadBeats": 0,
+          "totalWrites": 0,
+          "totalWriteBeats": 0
+        },
+        {
+          "totalReads": 0,
+          "totalReadBeats": 0,
+          "totalWrites": 0,
+          "totalWriteBeats": 0
+        },
+        {
+          "totalReads": 0,
+          "totalReadBeats": 0,
+          "totalWrites": 0,
+          "totalWriteBeats": 0
+        },
+        {
+          "totalReads": 0,
+          "totalReadBeats": 0,
+          "totalWrites": 0,
+          "totalWriteBeats": 0
+        },
+        {
+          "totalReads": 0,
+          "totalReadBeats": 0,
+          "totalWrites": 0,
+          "totalWriteBeats": 0
+        },
+        {
+          "totalReads": 0,
+          "totalReadBeats": 0,
+          "totalWrites": 0,
+          "totalWriteBeats": 0
+        },
+        {
+          "totalReads": 0,
+          "totalReadBeats": 0,
+          "totalWrites": 0,
+          "totalWriteBeats": 0
+        },
+        {
+          "totalReads": 0,
+          "totalReadBeats": 0,
+          "totalWrites": 0,
+          "totalWriteBeats": 0
+        },
+        {
+          "totalReads": 0,
+          "totalReadBeats": 0,
+          "totalWrites": 0,
+          "totalWriteBeats": 0
+        },
+        {
+          "totalReads": 0,
+          "totalReadBeats": 0,
+          "totalWrites": 0,
+          "totalWriteBeats": 0
+        },
+        {
+          "totalReads": 30,
+          "totalReadBeats": 240,
+          "totalWrites": 0,
+          "totalWriteBeats": 0
+        },
+        {
+          "totalReads": 82,
+          "totalReadBeats": 484,
+          "totalWrites": 1,
+          "totalWriteBeats": 8
+        },
+        {
+          "totalReads": 105,
+          "totalReadBeats": 584,
+          "totalWrites": 58,
+          "totalWriteBeats": 234
+        },
+        {
+          "totalReads": 131,
+          "totalReadBeats": 792,
+          "totalWrites": 66,
+          "totalWriteBeats": 272
+        },
+        {
+          "totalReads": 157,
+          "totalReadBeats": 1000,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 185,
+          "totalReadBeats": 1224,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 213,
+          "totalReadBeats": 1448,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 242,
+          "totalReadBeats": 1680,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 242,
+          "totalReadBeats": 1680,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 242,
+          "totalReadBeats": 1680,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 242,
+          "totalReadBeats": 1680,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 242,
+          "totalReadBeats": 1680,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 242,
+          "totalReadBeats": 1680,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 242,
+          "totalReadBeats": 1680,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 242,
+          "totalReadBeats": 1680,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 242,
+          "totalReadBeats": 1680,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 242,
+          "totalReadBeats": 1680,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 242,
+          "totalReadBeats": 1680,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 242,
+          "totalReadBeats": 1680,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 242,
+          "totalReadBeats": 1680,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 242,
+          "totalReadBeats": 1680,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 242,
+          "totalReadBeats": 1680,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 243,
+          "totalReadBeats": 1681,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 243,
+          "totalReadBeats": 1681,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 243,
+          "totalReadBeats": 1681,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 243,
+          "totalReadBeats": 1681,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 243,
+          "totalReadBeats": 1681,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 243,
+          "totalReadBeats": 1681,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 243,
+          "totalReadBeats": 1681,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 243,
+          "totalReadBeats": 1681,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 243,
+          "totalReadBeats": 1681,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 243,
+          "totalReadBeats": 1681,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 243,
+          "totalReadBeats": 1681,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 243,
+          "totalReadBeats": 1681,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 243,
+          "totalReadBeats": 1681,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 243,
+          "totalReadBeats": 1681,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 243,
+          "totalReadBeats": 1681,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 243,
+          "totalReadBeats": 1681,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 243,
+          "totalReadBeats": 1681,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 243,
+          "totalReadBeats": 1681,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 243,
+          "totalReadBeats": 1681,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 243,
+          "totalReadBeats": 1681,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 243,
+          "totalReadBeats": 1681,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 243,
+          "totalReadBeats": 1681,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 243,
+          "totalReadBeats": 1681,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 243,
+          "totalReadBeats": 1681,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 243,
+          "totalReadBeats": 1681,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 243,
+          "totalReadBeats": 1681,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 243,
+          "totalReadBeats": 1681,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 243,
+          "totalReadBeats": 1681,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 243,
+          "totalReadBeats": 1681,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 243,
+          "totalReadBeats": 1681,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 243,
+          "totalReadBeats": 1681,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 243,
+          "totalReadBeats": 1681,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 244,
+          "totalReadBeats": 1682,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 244,
+          "totalReadBeats": 1682,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 244,
+          "totalReadBeats": 1682,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 244,
+          "totalReadBeats": 1682,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 244,
+          "totalReadBeats": 1682,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 244,
+          "totalReadBeats": 1682,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 244,
+          "totalReadBeats": 1682,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 244,
+          "totalReadBeats": 1682,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 244,
+          "totalReadBeats": 1682,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 244,
+          "totalReadBeats": 1682,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 244,
+          "totalReadBeats": 1682,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 244,
+          "totalReadBeats": 1682,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 244,
+          "totalReadBeats": 1682,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 244,
+          "totalReadBeats": 1682,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 244,
+          "totalReadBeats": 1682,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 244,
+          "totalReadBeats": 1682,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 244,
+          "totalReadBeats": 1682,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 244,
+          "totalReadBeats": 1682,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 244,
+          "totalReadBeats": 1682,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 244,
+          "totalReadBeats": 1682,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 244,
+          "totalReadBeats": 1682,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 244,
+          "totalReadBeats": 1682,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 244,
+          "totalReadBeats": 1682,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 244,
+          "totalReadBeats": 1682,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 244,
+          "totalReadBeats": 1682,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 244,
+          "totalReadBeats": 1682,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 244,
+          "totalReadBeats": 1682,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 244,
+          "totalReadBeats": 1682,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 244,
+          "totalReadBeats": 1682,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 244,
+          "totalReadBeats": 1682,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 244,
+          "totalReadBeats": 1682,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 279,
+          "totalReadBeats": 1962,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 314,
+          "totalReadBeats": 2235,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 329,
+          "totalReadBeats": 2355,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 329,
+          "totalReadBeats": 2355,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 329,
+          "totalReadBeats": 2355,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 329,
+          "totalReadBeats": 2355,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 329,
+          "totalReadBeats": 2355,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 329,
+          "totalReadBeats": 2355,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 329,
+          "totalReadBeats": 2355,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 329,
+          "totalReadBeats": 2355,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 329,
+          "totalReadBeats": 2355,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 329,
+          "totalReadBeats": 2355,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 329,
+          "totalReadBeats": 2355,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 329,
+          "totalReadBeats": 2355,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 329,
+          "totalReadBeats": 2355,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 329,
+          "totalReadBeats": 2355,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 329,
+          "totalReadBeats": 2355,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 329,
+          "totalReadBeats": 2355,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 329,
+          "totalReadBeats": 2355,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 329,
+          "totalReadBeats": 2355,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 329,
+          "totalReadBeats": 2355,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 329,
+          "totalReadBeats": 2355,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 329,
+          "totalReadBeats": 2355,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 329,
+          "totalReadBeats": 2355,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 329,
+          "totalReadBeats": 2355,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 329,
+          "totalReadBeats": 2355,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 329,
+          "totalReadBeats": 2355,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 329,
+          "totalReadBeats": 2355,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 329,
+          "totalReadBeats": 2355,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 329,
+          "totalReadBeats": 2355,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 329,
+          "totalReadBeats": 2355,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 329,
+          "totalReadBeats": 2355,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 329,
+          "totalReadBeats": 2355,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 330,
+          "totalReadBeats": 2356,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 330,
+          "totalReadBeats": 2356,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 330,
+          "totalReadBeats": 2356,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 330,
+          "totalReadBeats": 2356,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 330,
+          "totalReadBeats": 2356,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 330,
+          "totalReadBeats": 2356,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 330,
+          "totalReadBeats": 2356,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 330,
+          "totalReadBeats": 2356,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 330,
+          "totalReadBeats": 2356,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 330,
+          "totalReadBeats": 2356,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 330,
+          "totalReadBeats": 2356,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 330,
+          "totalReadBeats": 2356,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 330,
+          "totalReadBeats": 2356,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 330,
+          "totalReadBeats": 2356,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 330,
+          "totalReadBeats": 2356,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 330,
+          "totalReadBeats": 2356,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 330,
+          "totalReadBeats": 2356,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 330,
+          "totalReadBeats": 2356,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 330,
+          "totalReadBeats": 2356,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 330,
+          "totalReadBeats": 2356,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 330,
+          "totalReadBeats": 2356,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 330,
+          "totalReadBeats": 2356,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 330,
+          "totalReadBeats": 2356,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 330,
+          "totalReadBeats": 2356,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 330,
+          "totalReadBeats": 2356,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 330,
+          "totalReadBeats": 2356,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 330,
+          "totalReadBeats": 2356,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 330,
+          "totalReadBeats": 2356,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 330,
+          "totalReadBeats": 2356,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 330,
+          "totalReadBeats": 2356,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 330,
+          "totalReadBeats": 2356,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 330,
+          "totalReadBeats": 2356,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 331,
+          "totalReadBeats": 2357,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 331,
+          "totalReadBeats": 2357,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 331,
+          "totalReadBeats": 2357,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 331,
+          "totalReadBeats": 2357,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 331,
+          "totalReadBeats": 2357,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 331,
+          "totalReadBeats": 2357,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 331,
+          "totalReadBeats": 2357,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 331,
+          "totalReadBeats": 2357,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 331,
+          "totalReadBeats": 2357,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 331,
+          "totalReadBeats": 2357,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 331,
+          "totalReadBeats": 2357,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 331,
+          "totalReadBeats": 2357,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 331,
+          "totalReadBeats": 2357,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 331,
+          "totalReadBeats": 2357,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 331,
+          "totalReadBeats": 2357,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 331,
+          "totalReadBeats": 2357,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 331,
+          "totalReadBeats": 2357,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 331,
+          "totalReadBeats": 2357,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 331,
+          "totalReadBeats": 2357,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 331,
+          "totalReadBeats": 2357,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 331,
+          "totalReadBeats": 2357,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 331,
+          "totalReadBeats": 2357,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 331,
+          "totalReadBeats": 2357,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 331,
+          "totalReadBeats": 2357,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 331,
+          "totalReadBeats": 2357,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 331,
+          "totalReadBeats": 2357,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 331,
+          "totalReadBeats": 2357,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 331,
+          "totalReadBeats": 2357,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 331,
+          "totalReadBeats": 2357,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 331,
+          "totalReadBeats": 2357,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 331,
+          "totalReadBeats": 2357,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 331,
+          "totalReadBeats": 2357,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 332,
+          "totalReadBeats": 2358,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 332,
+          "totalReadBeats": 2358,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 332,
+          "totalReadBeats": 2358,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 332,
+          "totalReadBeats": 2358,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 332,
+          "totalReadBeats": 2358,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 332,
+          "totalReadBeats": 2358,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 332,
+          "totalReadBeats": 2358,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 332,
+          "totalReadBeats": 2358,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        }
+      ],
+      "sim_exit": "137"
+    },
+    "clean": {
+      "payload_ascii": "K00001f800000002b\n",
+      "output_validated_words": 512,
+      "target_cycles_dbg1": 8064,
+      "instret": 43,
+      "fased_total": {
+        "totalReads": 332,
+        "totalReadBeats": 2358,
+        "totalWrites": 69,
+        "totalWriteBeats": 296
+      },
+      "fased_sample_series": [
+        {
+          "totalReads": 0,
+          "totalReadBeats": 0,
+          "totalWrites": 0,
+          "totalWriteBeats": 0
+        },
+        {
+          "totalReads": 0,
+          "totalReadBeats": 0,
+          "totalWrites": 0,
+          "totalWriteBeats": 0
+        },
+        {
+          "totalReads": 0,
+          "totalReadBeats": 0,
+          "totalWrites": 0,
+          "totalWriteBeats": 0
+        },
+        {
+          "totalReads": 0,
+          "totalReadBeats": 0,
+          "totalWrites": 0,
+          "totalWriteBeats": 0
+        },
+        {
+          "totalReads": 0,
+          "totalReadBeats": 0,
+          "totalWrites": 0,
+          "totalWriteBeats": 0
+        },
+        {
+          "totalReads": 0,
+          "totalReadBeats": 0,
+          "totalWrites": 0,
+          "totalWriteBeats": 0
+        },
+        {
+          "totalReads": 0,
+          "totalReadBeats": 0,
+          "totalWrites": 0,
+          "totalWriteBeats": 0
+        },
+        {
+          "totalReads": 0,
+          "totalReadBeats": 0,
+          "totalWrites": 0,
+          "totalWriteBeats": 0
+        },
+        {
+          "totalReads": 0,
+          "totalReadBeats": 0,
+          "totalWrites": 0,
+          "totalWriteBeats": 0
+        },
+        {
+          "totalReads": 0,
+          "totalReadBeats": 0,
+          "totalWrites": 0,
+          "totalWriteBeats": 0
+        },
+        {
+          "totalReads": 0,
+          "totalReadBeats": 0,
+          "totalWrites": 0,
+          "totalWriteBeats": 0
+        },
+        {
+          "totalReads": 0,
+          "totalReadBeats": 0,
+          "totalWrites": 0,
+          "totalWriteBeats": 0
+        },
+        {
+          "totalReads": 0,
+          "totalReadBeats": 0,
+          "totalWrites": 0,
+          "totalWriteBeats": 0
+        },
+        {
+          "totalReads": 0,
+          "totalReadBeats": 0,
+          "totalWrites": 0,
+          "totalWriteBeats": 0
+        },
+        {
+          "totalReads": 0,
+          "totalReadBeats": 0,
+          "totalWrites": 0,
+          "totalWriteBeats": 0
+        },
+        {
+          "totalReads": 0,
+          "totalReadBeats": 0,
+          "totalWrites": 0,
+          "totalWriteBeats": 0
+        },
+        {
+          "totalReads": 0,
+          "totalReadBeats": 0,
+          "totalWrites": 0,
+          "totalWriteBeats": 0
+        },
+        {
+          "totalReads": 0,
+          "totalReadBeats": 0,
+          "totalWrites": 0,
+          "totalWriteBeats": 0
+        },
+        {
+          "totalReads": 0,
+          "totalReadBeats": 0,
+          "totalWrites": 0,
+          "totalWriteBeats": 0
+        },
+        {
+          "totalReads": 0,
+          "totalReadBeats": 0,
+          "totalWrites": 0,
+          "totalWriteBeats": 0
+        },
+        {
+          "totalReads": 0,
+          "totalReadBeats": 0,
+          "totalWrites": 0,
+          "totalWriteBeats": 0
+        },
+        {
+          "totalReads": 0,
+          "totalReadBeats": 0,
+          "totalWrites": 0,
+          "totalWriteBeats": 0
+        },
+        {
+          "totalReads": 0,
+          "totalReadBeats": 0,
+          "totalWrites": 0,
+          "totalWriteBeats": 0
+        },
+        {
+          "totalReads": 0,
+          "totalReadBeats": 0,
+          "totalWrites": 0,
+          "totalWriteBeats": 0
+        },
+        {
+          "totalReads": 0,
+          "totalReadBeats": 0,
+          "totalWrites": 0,
+          "totalWriteBeats": 0
+        },
+        {
+          "totalReads": 0,
+          "totalReadBeats": 0,
+          "totalWrites": 0,
+          "totalWriteBeats": 0
+        },
+        {
+          "totalReads": 0,
+          "totalReadBeats": 0,
+          "totalWrites": 0,
+          "totalWriteBeats": 0
+        },
+        {
+          "totalReads": 0,
+          "totalReadBeats": 0,
+          "totalWrites": 0,
+          "totalWriteBeats": 0
+        },
+        {
+          "totalReads": 30,
+          "totalReadBeats": 240,
+          "totalWrites": 0,
+          "totalWriteBeats": 0
+        },
+        {
+          "totalReads": 82,
+          "totalReadBeats": 484,
+          "totalWrites": 1,
+          "totalWriteBeats": 8
+        },
+        {
+          "totalReads": 105,
+          "totalReadBeats": 584,
+          "totalWrites": 58,
+          "totalWriteBeats": 234
+        },
+        {
+          "totalReads": 131,
+          "totalReadBeats": 792,
+          "totalWrites": 66,
+          "totalWriteBeats": 272
+        },
+        {
+          "totalReads": 157,
+          "totalReadBeats": 1000,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 185,
+          "totalReadBeats": 1224,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 213,
+          "totalReadBeats": 1448,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 242,
+          "totalReadBeats": 1680,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 242,
+          "totalReadBeats": 1680,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 242,
+          "totalReadBeats": 1680,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 242,
+          "totalReadBeats": 1680,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 242,
+          "totalReadBeats": 1680,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 242,
+          "totalReadBeats": 1680,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 242,
+          "totalReadBeats": 1680,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 242,
+          "totalReadBeats": 1680,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 242,
+          "totalReadBeats": 1680,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 242,
+          "totalReadBeats": 1680,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 242,
+          "totalReadBeats": 1680,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 242,
+          "totalReadBeats": 1680,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 242,
+          "totalReadBeats": 1680,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 242,
+          "totalReadBeats": 1680,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 242,
+          "totalReadBeats": 1680,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 243,
+          "totalReadBeats": 1681,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 243,
+          "totalReadBeats": 1681,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 243,
+          "totalReadBeats": 1681,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 243,
+          "totalReadBeats": 1681,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 243,
+          "totalReadBeats": 1681,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 243,
+          "totalReadBeats": 1681,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 243,
+          "totalReadBeats": 1681,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 243,
+          "totalReadBeats": 1681,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 243,
+          "totalReadBeats": 1681,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 243,
+          "totalReadBeats": 1681,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 243,
+          "totalReadBeats": 1681,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 243,
+          "totalReadBeats": 1681,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 243,
+          "totalReadBeats": 1681,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 243,
+          "totalReadBeats": 1681,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 243,
+          "totalReadBeats": 1681,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 243,
+          "totalReadBeats": 1681,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 243,
+          "totalReadBeats": 1681,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 243,
+          "totalReadBeats": 1681,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 243,
+          "totalReadBeats": 1681,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 243,
+          "totalReadBeats": 1681,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 243,
+          "totalReadBeats": 1681,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 243,
+          "totalReadBeats": 1681,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 243,
+          "totalReadBeats": 1681,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 243,
+          "totalReadBeats": 1681,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 243,
+          "totalReadBeats": 1681,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 243,
+          "totalReadBeats": 1681,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 243,
+          "totalReadBeats": 1681,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 243,
+          "totalReadBeats": 1681,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 243,
+          "totalReadBeats": 1681,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 243,
+          "totalReadBeats": 1681,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 243,
+          "totalReadBeats": 1681,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 243,
+          "totalReadBeats": 1681,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 244,
+          "totalReadBeats": 1682,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 244,
+          "totalReadBeats": 1682,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 244,
+          "totalReadBeats": 1682,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 244,
+          "totalReadBeats": 1682,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 244,
+          "totalReadBeats": 1682,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 244,
+          "totalReadBeats": 1682,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 244,
+          "totalReadBeats": 1682,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 244,
+          "totalReadBeats": 1682,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 244,
+          "totalReadBeats": 1682,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 244,
+          "totalReadBeats": 1682,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 244,
+          "totalReadBeats": 1682,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 244,
+          "totalReadBeats": 1682,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 244,
+          "totalReadBeats": 1682,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 244,
+          "totalReadBeats": 1682,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 244,
+          "totalReadBeats": 1682,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 244,
+          "totalReadBeats": 1682,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 244,
+          "totalReadBeats": 1682,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 244,
+          "totalReadBeats": 1682,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 244,
+          "totalReadBeats": 1682,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 244,
+          "totalReadBeats": 1682,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 244,
+          "totalReadBeats": 1682,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 244,
+          "totalReadBeats": 1682,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 244,
+          "totalReadBeats": 1682,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 244,
+          "totalReadBeats": 1682,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 244,
+          "totalReadBeats": 1682,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 244,
+          "totalReadBeats": 1682,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 244,
+          "totalReadBeats": 1682,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 244,
+          "totalReadBeats": 1682,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 244,
+          "totalReadBeats": 1682,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 244,
+          "totalReadBeats": 1682,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 244,
+          "totalReadBeats": 1682,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 279,
+          "totalReadBeats": 1962,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 314,
+          "totalReadBeats": 2235,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 329,
+          "totalReadBeats": 2355,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 329,
+          "totalReadBeats": 2355,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 329,
+          "totalReadBeats": 2355,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 329,
+          "totalReadBeats": 2355,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 329,
+          "totalReadBeats": 2355,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 329,
+          "totalReadBeats": 2355,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 329,
+          "totalReadBeats": 2355,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 329,
+          "totalReadBeats": 2355,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 329,
+          "totalReadBeats": 2355,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 329,
+          "totalReadBeats": 2355,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 329,
+          "totalReadBeats": 2355,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 329,
+          "totalReadBeats": 2355,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 329,
+          "totalReadBeats": 2355,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 329,
+          "totalReadBeats": 2355,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 329,
+          "totalReadBeats": 2355,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 329,
+          "totalReadBeats": 2355,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 329,
+          "totalReadBeats": 2355,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 329,
+          "totalReadBeats": 2355,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 329,
+          "totalReadBeats": 2355,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 329,
+          "totalReadBeats": 2355,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 329,
+          "totalReadBeats": 2355,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 329,
+          "totalReadBeats": 2355,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 329,
+          "totalReadBeats": 2355,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 329,
+          "totalReadBeats": 2355,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 329,
+          "totalReadBeats": 2355,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 329,
+          "totalReadBeats": 2355,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 329,
+          "totalReadBeats": 2355,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 329,
+          "totalReadBeats": 2355,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 329,
+          "totalReadBeats": 2355,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 329,
+          "totalReadBeats": 2355,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 329,
+          "totalReadBeats": 2355,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 330,
+          "totalReadBeats": 2356,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 330,
+          "totalReadBeats": 2356,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 330,
+          "totalReadBeats": 2356,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 330,
+          "totalReadBeats": 2356,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 330,
+          "totalReadBeats": 2356,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 330,
+          "totalReadBeats": 2356,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 330,
+          "totalReadBeats": 2356,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 330,
+          "totalReadBeats": 2356,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 330,
+          "totalReadBeats": 2356,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 330,
+          "totalReadBeats": 2356,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 330,
+          "totalReadBeats": 2356,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 330,
+          "totalReadBeats": 2356,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 330,
+          "totalReadBeats": 2356,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 330,
+          "totalReadBeats": 2356,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 330,
+          "totalReadBeats": 2356,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 330,
+          "totalReadBeats": 2356,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 330,
+          "totalReadBeats": 2356,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 330,
+          "totalReadBeats": 2356,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 330,
+          "totalReadBeats": 2356,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 330,
+          "totalReadBeats": 2356,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 330,
+          "totalReadBeats": 2356,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 330,
+          "totalReadBeats": 2356,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 330,
+          "totalReadBeats": 2356,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 330,
+          "totalReadBeats": 2356,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 330,
+          "totalReadBeats": 2356,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 330,
+          "totalReadBeats": 2356,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 330,
+          "totalReadBeats": 2356,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 330,
+          "totalReadBeats": 2356,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 330,
+          "totalReadBeats": 2356,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 330,
+          "totalReadBeats": 2356,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 330,
+          "totalReadBeats": 2356,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 330,
+          "totalReadBeats": 2356,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 331,
+          "totalReadBeats": 2357,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 331,
+          "totalReadBeats": 2357,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 331,
+          "totalReadBeats": 2357,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 331,
+          "totalReadBeats": 2357,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 331,
+          "totalReadBeats": 2357,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 331,
+          "totalReadBeats": 2357,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 331,
+          "totalReadBeats": 2357,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 331,
+          "totalReadBeats": 2357,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 331,
+          "totalReadBeats": 2357,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 331,
+          "totalReadBeats": 2357,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 331,
+          "totalReadBeats": 2357,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 331,
+          "totalReadBeats": 2357,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 331,
+          "totalReadBeats": 2357,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 331,
+          "totalReadBeats": 2357,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 331,
+          "totalReadBeats": 2357,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 331,
+          "totalReadBeats": 2357,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 331,
+          "totalReadBeats": 2357,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 331,
+          "totalReadBeats": 2357,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 331,
+          "totalReadBeats": 2357,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 331,
+          "totalReadBeats": 2357,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 331,
+          "totalReadBeats": 2357,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 331,
+          "totalReadBeats": 2357,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 331,
+          "totalReadBeats": 2357,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 331,
+          "totalReadBeats": 2357,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 331,
+          "totalReadBeats": 2357,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 331,
+          "totalReadBeats": 2357,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 331,
+          "totalReadBeats": 2357,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 331,
+          "totalReadBeats": 2357,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 331,
+          "totalReadBeats": 2357,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 331,
+          "totalReadBeats": 2357,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 331,
+          "totalReadBeats": 2357,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 331,
+          "totalReadBeats": 2357,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 332,
+          "totalReadBeats": 2358,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 332,
+          "totalReadBeats": 2358,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 332,
+          "totalReadBeats": 2358,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 332,
+          "totalReadBeats": 2358,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 332,
+          "totalReadBeats": 2358,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 332,
+          "totalReadBeats": 2358,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 332,
+          "totalReadBeats": 2358,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 332,
+          "totalReadBeats": 2358,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 332,
+          "totalReadBeats": 2358,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 332,
+          "totalReadBeats": 2358,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 332,
+          "totalReadBeats": 2358,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 332,
+          "totalReadBeats": 2358,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 332,
+          "totalReadBeats": 2358,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 332,
+          "totalReadBeats": 2358,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 332,
+          "totalReadBeats": 2358,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        },
+        {
+          "totalReads": 332,
+          "totalReadBeats": 2358,
+          "totalWrites": 69,
+          "totalWriteBeats": 296
+        }
+      ],
+      "sim_exit": "137"
+    }
+  },
+  "memory_path_proof": {
+    "model": "FASED_DDR3",
+    "fased_bridge_present": true,
+    "traffic_reaches_bridge": true,
+    "evidence_sha256": "9797a55a3047229249ac80fbc453dc2d4ba1c64ec5bf621f8a85d9cd67e63416",
+    "attribution": "accepted Atlas DMA A/D in C00 ROI; unique pinned SerialTL-to-FASED path; FASED whole-run reads/writes and exact DDR3 output",
+    "fased_transactions_exactly_co_gated_to_roi": false
+  },
+  "ddr3_timing_sha256": "6b8b98ee152a5e5c325a3bddc73a5ba06e484ca4ab7201442ca0f4f6164bc431",
+  "simulated_target_clock_hz": 500000000,
+  "model_direct_axi_dbg1_cycles": 3190,
+  "model_direct_axi_cycles_comparable": false,
+  "source_compiler_pass": "--atlas-compile=program-size-limit-bytes=65536 profile-kernel-cycles=true",
+  "source_virtual_sha256": "18be742e402090c46f49d071e88295c1c35c8ce1cad82f4e40601002fa0b70ce",
+  "evidence_file_sha256": {
+    "compiler_manifest": "a8bb0f62f5039d3d0cbbe2eb65d1aaa00f93efe0ac64289d01b12663cddcd84c",
+    "host_elf": "7a5c91ba5fd18719b2dd47b23a7b1f570f1b90e3b258f4bf5b3e7032dd4c3c89",
+    "host_source": "a8c355a574a1360dc8eb9ce895b80110c20be7b57979db59b755bdb168a95a2f",
+    "elf_input_section": "016e59fe20485777572a5865a84df5f1d6b9741c1473893e100beae95e09abe0",
+    "elf_output_section": "9c9b3365a5704fb1bbd5dbac227ecc2e878dedce86338eca2ec1278e21ac1a9e",
+    "dma_overlay": "7ebfd38ae97ab377dad3dd072550e5a1739287f7f7d0c3d1348f317aa2821fa5",
+    "fased_header": "bd0fd035c23696fe0a43022b99fd1a501b32479065676ec251b8d731703780ea",
+    "ddr3_plusargs": "6b8b98ee152a5e5c325a3bddc73a5ba06e484ca4ab7201442ca0f4f6164bc431",
+    "candidate_log": "4653bee9b8082223ae77d30d969f3114a290b7e76b00a6cc356cd55c34d3870d",
+    "candidate_command": "0b361e11df678368587eebc5e1321e1220670137aeb9d90c68da9a2318916495",
+    "candidate_uart": "9a6ba5c9983ab2562f3b3c43be76d4d13261315dcd6b4bb810c35319b3420108",
+    "candidate_fased": "dec0de02185a0ab1168fa399b68c7268aa7d2de834ce7395ca2e53d89402c444",
+    "clean_log": "197e161bf114d6f2448afdfb81f3ff04da84dbf7afd70b4127d4a61c59f58179",
+    "clean_command": "b9384563fe414ffae53b3e7ace91f69f8893c68fabea8e3d4f9544b81cfda72e",
+    "clean_uart": "9a6ba5c9983ab2562f3b3c43be76d4d13261315dcd6b4bb810c35319b3420108",
+    "clean_fased": "8ae6127aaf29eabf1c191b3e6e7d762fc37a385844e108c318cfc0f9a130e925",
+    "autocounter": "30147a479dd8e7acda4af1a4487c2a26d0c62dd5d76b05e8d53d3bce0a98ecd2"
+  }
+}

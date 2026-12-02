@@ -1,0 +1,42 @@
+{
+  "schema": "atlas.firesim.u250_host_atlas_coherence_probe.v1",
+  "queue_job_id": 4084,
+  "bitstream_sha256": "523f568fd1012359582d102e9093b44c8499d95d6a995878cd7788a42dda580d",
+  "host_elf_sha256": "f6c44f5817ffaf0b0262cd9e3fface12e112d17e6b952a5e54c517fa8cea7667",
+  "program_sha256": "8c7160ab7757e2293ad200620c17484725c15a6b39a9875eddcf2d898839b999",
+  "k64_manifest_sha256": "82e290c4c94f9dca8d9f5f29ec96922dee13be09eaf7763f556198992978cee7",
+  "phases": [
+    {
+      "phase": 1,
+      "dbg1": 20544,
+      "instret": 105,
+      "output_mismatch_words": 0,
+      "input_mismatch_words": 0,
+      "sentinel_mismatch_words": 0,
+      "host_window_cycles": 24042
+    },
+    {
+      "phase": 2,
+      "dbg1": 19185,
+      "instret": 105,
+      "output_mismatch_words": 0,
+      "input_mismatch_words": 0,
+      "sentinel_mismatch_words": 0,
+      "host_window_cycles": 22454
+    }
+  ],
+  "phase_semantics": {
+    "1": "DRAM inputs PT_LOADed as 0x5A garbage; host stages real panels with cached stores; host pre-reads output sentinel lines into cache; Atlas DMA reads inputs and writes outputs",
+    "2": "host dirties every output line with cached sentinel stores and reads them back; Atlas relaunch overwrites them"
+  },
+  "result": "coherent: Atlas DMA reads observe dirty host-cache data and Atlas DMA writes are observed by later host loads (both phases exact)",
+  "note": "PT_LOAD-staged K64 (job 4067) DBG1 was 16,036; cache-staged phase 1 is 20,544 and phase 2 19,185, i.e. coherence probes of host-resident lines lengthen Atlas DMA. The generated C runtime may use atlas_host_memory.coherent=1 on this target.",
+  "evidence_sha256": {
+    "AUTOCOUNTERFILE0.csv": "c7a8a698b89bf566be6d27660147f407f059f49bef018bf84ee1c26de5176048",
+    "HW_CFG_SUMMARY": "c684ba4a82963c01b53aba8958b8361910e48ba688271285fe2acf92c5f73af8",
+    "memory_stats0.csv": "c9980e26307da05045721b081eb270944217d303437729939beff9f6cbdf6e15",
+    "queue-job.json": "7e41da89cae5f3154783d65cae2a194077ede2443d62dc91df2d4421357fb9ef",
+    "sim-run.sh": "ec84558be9edebcd7011a239f5df57607295cb4b63b63e8df5b1b479dd5f3a8c",
+    "uartlog": "a59910f2cf6f3080e8458c07700c15b9635e8fa6dc601e9dae3f7e9ec848ce44"
+  }
+}
