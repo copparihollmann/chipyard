@@ -200,6 +200,71 @@ class FireSimRocketConfig extends Config(
   new chipyard.RocketConfig)
 // DOC include end: firesimconfig
 
+/**
+  * FireSim harness for the EE290 taped-out Atlas ChipTop0 and its separate
+  * coreless bringup host. ChipTop0 retains EE290SimPeripheralConfig, including
+  * its 32-bit SerialTL PHY and lack of a direct memory port. The multichip
+  * SerialTL connection reaches the host's AXI memory port, where the normal
+  * FASED bridge can model DDR3 when selected by PLATFORM_CONFIG.
+  *
+  * Do not add WithFireSimConfigTweaks here: it changes target-level debug,
+  * clock gating, SerialTL width, UART, and memory parameters.
+  */
+class FireSimEE290TetheredConfig extends Config(
+  new WithFireSimHarnessClockBridgeInstantiator ++
+  new chipyard.harness.WithMultiChipSerialTL(0, 1) ++
+  new chipyard.harness.WithMultiChip(0, new Config(
+    // TL monitors are assertion-only and their 16K source slots exceed
+    // Verilator's literal-width limit after Golden Gate transformation.
+    new WithoutTLMonitors ++
+    new chipyard.harness.WithTiedOffJTAG ++
+    new WithDefaultFireSimBridges ++
+    new chipyard.EE290SimPeripheralConfig)) ++
+  new chipyard.harness.WithMultiChip(1, new Config(
+    new WithoutTLMonitors ++
+    new WithTSIBridgeOverUARTTSI ++
+    new WithDefaultFireSimBridges ++
+    new chipyard.EE290BringupHostConfig)))
+
+/**
+  * FireSim harness for the upstream Atlas designers' RTL simulation system,
+  * `chipyard.EE290SimConfig` (atlas-npu baremetal README: VCS
+  * `CONFIG=EE290SimConfig LOADMEM=1`): Atlas tile, Tacit trace encoder and
+  * sinks, Shuttle+Saturn, 256-bit SBUS, broadcast coherence, 64 B blocks and
+  * EE290BaseConfig's direct AXI4 memory port. Only harness-level fragments are
+  * added; the target subsystem is EE290SimConfig unchanged except that
+  * TileLink assertion monitors are removed:
+  *
+  *  - WithFireSimHarnessClockBridgeInstantiator: FireSim clock bridge replaces
+  *    the unsynthesizable ClockSourceAtFreqMHz harness clocks (500 MHz kept).
+  *  - WithDefaultFireSimBridges: binds the existing ports to host bridges -
+  *    AXI4 memory port -> FASED (DDR3 per PLATFORM_CONFIG), SerialTL client ->
+  *    TSI bridge (FESVR loading, the LOADMEM equivalent via loadmem), UART ->
+  *    UART bridge, plus I/O cell models. Binders for absent ports (NIC, block
+  *    device, TracerV, DMI) do not match and add nothing.
+  *  - WithTiedOffJTAG: EE290BaseConfig keeps AbstractConfig's JTAG DTM; the
+  *    simulation-only DPI SimJTAG must not enter FPGA synthesis.
+  *  - WithoutTLMonitors: assertion-only monitors whose 16K-source literals
+  *    exceed Verilator's width limit after Golden Gate (same as the tethered
+  *    image); no TileLink datapath changes.
+  *  - WithExtMemSize(16 GiB): EE290BaseConfig declares 64 GiB at 0x8000_0000;
+  *    Golden Gate rejects target DRAM above the U250 host channel's 16 GiB
+  *    ("Total requested DRAM ... exceeds host capacity"). Same value as
+  *    FireSim's standard design tweaks; only the memory-map size and the
+  *    derived diplomatic address widths change.
+  *
+  * Not applied (WithFireSimConfigTweaks would change the target): bus
+  * frequencies (all stay 500 MHz), SerialTL width, UART FIFO/baud, NoDebug,
+  * clock-gating removal, clock tap, block device, TraceIO.
+  */
+class FireSimEE290SimConfig extends Config(
+  new WithFireSimHarnessClockBridgeInstantiator ++
+  new freechips.rocketchip.subsystem.WithExtMemSize((1 << 30) * 16L) ++
+  new WithoutTLMonitors ++
+  new chipyard.harness.WithTiedOffJTAG ++
+  new WithDefaultFireSimBridges ++
+  new chipyard.EE290SimConfig)
+
 class FireSimRocket1GiBDRAMConfig extends Config(
   new freechips.rocketchip.subsystem.WithExtMemSize((1 << 30) * 1L) ++
   new FireSimRocketConfig)
