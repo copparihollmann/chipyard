@@ -113,7 +113,14 @@ def main() -> None:
     manifest = json.loads((pkg / "manifest.json").read_text())
     iface = manifest["application_interface"]
     combined = pkg / "c-package" / iface["source"]
-    params_bin = pkg / iface["model_parameters"]["path"]
+    has_params = "model_parameters" in iface   # weight-free apps (e.g. action decode) have no blob
+    if has_params:
+        params_bin = pkg / iface["model_parameters"]["path"]
+    else:
+        if args.bind_parameters:
+            p.error("--bind-parameters given but the application has no model_parameters")
+        params_bin = Path(os.environ.get("TMPDIR", ".")) / "atlas-app-empty-params.bin"
+        params_bin.write_bytes(b"")
     dispatch = json.loads((pkg / "dispatch-c.json").read_text())
     calls = dispatch["calls"]
     src = combined.read_text()
@@ -164,12 +171,18 @@ def main() -> None:
         ins = [np.ascontiguousarray(z[k]) for k in keys]
     with np.load(args.expected, allow_pickle=False) as z:
         exp = [np.ascontiguousarray(z[f"output_{i}"]) for i in range(len(iface["outputs"]))]
-    for v, t in zip(ins, iface["input_types"], strict=True):
-        if list(v.shape) != t["shape"] or v.dtype != np.float32:
-            raise ValueError("input shape/dtype differs from ABI")
-    for v, t in zip(exp, iface["output_types"], strict=True):
-        if list(v.shape) != t["shape"] or v.dtype != np.float32:
-            raise ValueError("expected output shape/dtype differs from ABI")
+    if "input_types" in iface:
+        for v, t in zip(ins, iface["input_types"], strict=True):
+            if list(v.shape) != t["shape"] or v.dtype != np.float32:
+                raise ValueError("input shape/dtype differs from ABI")
+        for v, t in zip(exp, iface["output_types"], strict=True):
+            if list(v.shape) != t["shape"] or v.dtype != np.float32:
+                raise ValueError("expected output shape/dtype differs from ABI")
+    else:   # older manifests: check output byte sizes against output_staging instead
+        if len(ins) != len(iface["inputs"]) or any(v.dtype != np.float32 for v in ins + exp):
+            raise ValueError("input count/dtype differs from ABI")
+        if [v.nbytes for v in exp] != [o["bytes"] for o in iface["output_staging"]]:
+            raise ValueError("expected output bytes differ from ABI output_staging")
     cursor, io = IO_BASE, []
     asm, sections = [], []
 
@@ -316,8 +329,8 @@ int main(void) {{
       || atlas_host_set_clock(&host, clock_cb, 0) != ATLAS_HOST_OK) {{ begin('F'); h32(1); tx('\\n'); return 1; }}
   int rc = application_bind(&ctx, &host, (atlas_tile_memory_io){{tile_write, tile_read, 0}}, 1u << 30);
   if (rc) {{ begin('F'); h32(2); h32((uint32_t)rc); tx('\\n'); return 1; }}
-  const application_parameters prm = {{(const unsigned char *)0x{PARAM_BASE:x}u, {param_bytes}u, 0}};
-  const application_parameters *parameters = &prm;
+  {f"const application_parameters prm = {{(const unsigned char *)0x{PARAM_BASE:x}u, {param_bytes}u, 0}};" if has_params else ""}
+  {"const application_parameters *parameters = &prm;" if has_params else "const void *parameters = 0;"}
   {"" if not args.bind_parameters else f"""{{ uint64_t g0 = cycle();
     int brc = application_bind_parameters(&ctx, (const void *)0x{PARAM_BASE:x}ull, {param_bytes}u);
     uint64_t g1 = cycle();
